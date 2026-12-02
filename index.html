@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>人体排遗与排泄互动科学模拟器 | Human Egestion & Excretion Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: LXGW WenKai TC for authentic, legible KaiTi (楷体) across desktop & tablets -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 全局正统楷体设置，适配电脑、iPad与安卓平板 */
+        * {
+            font-family: 'LXGW WenKai TC', 'KaiTi', 'STKaiti', 'DFKai-SB', 'BiauKai', serif !important;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f3faf6 0%, #fef9ee 50%, #eef7fc 100%);
+            color: #263238;
+            line-height: 1.6;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 柔和呼吸光晕与高亮动画 */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.85)); }
+            50% { filter: drop-shadow(0 0 16px rgba(234, 88, 12, 1)); }
+        }
+        .organ-highlight {
+            animation: pulseGlow 1.3s infinite ease-in-out;
+            stroke: #ea580c !important;
+            stroke-width: 3.5px !important;
+        }
+
+        @keyframes excretoryPulse {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.9)); }
+            50% { filter: drop-shadow(0 0 18px rgba(2, 132, 199, 1)); }
+        }
+        .excretory-highlight {
+            animation: excretoryPulse 1.4s infinite ease-in-out;
+        }
+
+        @keyframes floatGentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .float-gentle {
+            animation: floatGentle 2.8s ease-in-out infinite;
+        }
+
+        @keyframes buttonPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.55); }
+            50% { transform: scale(1.04); box-shadow: 0 0 0 12px rgba(234, 88, 12, 0); }
+        }
+        .btn-defecate-ready {
+            animation: buttonPulse 1.5s infinite;
+        }
+
+        /* 拖拽克隆卡片样式 */
+        .drag-ghost {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(1.12);
+            transition: transform 0.08s ease;
+            filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.22));
+        }
+
+        /* 自定义细滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.04);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.35);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== 顶部持久导航栏 (Top Navigation Bar) ==================== -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-emerald-200 shadow-sm px-3 sm:px-6 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- 左侧：返回主页 & 课题徽章 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btn-home" onclick="navigateTo('menu')" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-900 font-bold text-sm sm:text-base border border-emerald-300 shadow-sm transition cursor-pointer">
+                    <span>🏠</span>
+                    <span>返回主页 <span class="text-xs font-normal opacity-80">Home</span></span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xl shadow">🔬</span>
+                    <div>
+                        <div class="text-sm sm:text-lg font-bold text-slate-800 leading-tight">
+                            KSSR 四年级科学 · 人体排遗与排泄
+                        </div>
+                        <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">
+                            Human Egestion &amp; Excretion Interactive Simulator
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中间：学习进度指示器 (Learning Progress Indicator) -->
+            <div class="flex items-center gap-1.5 sm:gap-2 bg-amber-50/90 border border-amber-200 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold">
+                <span class="text-amber-800 hidden md:inline">学习进度：</span>
+                <span id="prog-egestion" class="px-2 py-0.5 rounded-xl bg-white border border-slate-200 text-slate-500 transition">
+                    🍎 排遗 ⬜
+                </span>
+                <span id="prog-excretion" class="px-2 py-0.5 rounded-xl bg-white border border-slate-200 text-slate-500 transition">
+                    💧 排泄 ⬜
+                </span>
+                <span id="prog-quiz" class="px-2 py-0.5 rounded-xl bg-white border border-slate-200 text-slate-500 transition">
+                    📝 测验 ⬜
+                </span>
+            </div>
+
+            <!-- 右侧：音效开关 & 重置实验 -->
+            <div class="flex items-center gap-2">
+                <button id="btn-sound" onclick="toggleSound()" class="flex items-center gap-1 px-3 py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-900 font-bold text-xs sm:text-sm border border-sky-300 transition cursor-pointer" title="开启或关闭音效">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label" class="hidden sm:inline">音效开</span>
+                </button>
+                <button id="btn-reset" onclick="resetCurrentScreen()" class="hidden items-center gap-1 px-3 py-2 rounded-2xl bg-orange-100 hover:bg-orange-200 active:scale-95 text-orange-900 font-bold text-xs sm:text-sm border border-orange-300 transition cursor-pointer" title="重置当前模拟器">
+                    <span>🔄</span>
+                    <span>重置实验 <span class="text-xs font-normal hidden md:inline">Reset</span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 全局提示消息框 (替代 alert) -->
+    <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+        <div id="toast-inner" class="px-5 py-2.5 rounded-2xl bg-slate-800/95 text-white font-bold text-sm sm:text-base shadow-xl border border-white/20 flex items-center gap-2">
+            <span id="toast-icon">💡</span>
+            <span id="toast-text">提示信息</span>
+        </div>
+    </div>
+
+    <!-- ==================== 主内容容器 ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col">
+
+        <!-- ================================================================
+             界面 1：主菜单 (MAIN MENU)
+             ================================================================ -->
+        <section id="screen-menu" class="flex-1 flex flex-col justify-between gap-6">
+            <!-- 标题横幅 -->
+            <div class="text-center bg-white/85 backdrop-blur-sm rounded-3xl p-5 sm:p-7 border-2 border-emerald-200 shadow-md">
+                <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold mb-2">
+                    <span>🇲🇾 马来西亚 KSSR Semakan 2017 · 四年级科学（第二课：人类）</span>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-bold text-slate-800 tracking-wide">
+                    人体排遗与排泄互动科学模拟器
+                </h1>
+                <p class="text-sm sm:text-lg text-teal-700 font-bold mt-1">
+                    Human Egestion and Excretion Interactive Science Simulator
+                </p>
+                <p class="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto mt-2">
+                    欢迎来到科学实验室！人类通过<strong class="text-orange-700">排遗</strong>和<strong class="text-sky-700">排泄</strong>把废物排出体外。请选择下方任意一个模拟器开始动手探索吧！
+                </p>
+            </div>
+
+            <!-- 两大核心互动选项卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+                <!-- 选项 A：排遗 -->
+                <div onclick="navigateTo('egestion')" class="group bg-white rounded-3xl p-5 sm:p-6 border-3 border-orange-200 hover:border-orange-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-orange-100/70 group-hover:scale-110 transition-transform"></div>
+                    <div class="relative z-10 flex flex-col sm:flex-row items-center gap-4">
+                        <!-- 卡通消化系统插图 -->
+                        <div class="w-36 h-40 shrink-0 bg-gradient-to-b from-amber-50 to-orange-100 rounded-3xl border-2 border-orange-200 flex items-center justify-center p-2 float-gentle">
+                            <svg viewBox="0 0 140 160" class="w-full h-full">
+                                <!-- 卡通男孩头部与躯干轮廓 -->
+                                <circle cx="70" cy="30" r="20" fill="#fde6d2" stroke="#d97706" stroke-width="2"/>
+                                <path d="M52 24 Q70 8 88 24 Q88 12 70 10 Q52 12 52 24 Z" fill="#334155"/>
+                                <circle cx="63" cy="28" r="2.2" fill="#1e293b"/>
+                                <circle cx="77" cy="28" r="2.2" fill="#1e293b"/>
+                                <path d="M64 36 Q70 42 76 36" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+                                <path d="M36 62 Q36 52 54 52 L86 52 Q104 52 104 62 L108 145 L32 145 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+                                <!-- 消化道示意 -->
+                                <path d="M70 40 L70 68" stroke="#fb7185" stroke-width="5" stroke-linecap="round"/>
+                                <path d="M70 68 C85 68, 88 86, 72 90 C60 92, 58 76, 70 68 Z" fill="#f97316" stroke="#c2410c" stroke-width="1.5"/>
+                                <path d="M62 96 Q78 96 76 104 Q60 106 62 114 Q80 114 76 122 Q62 122 68 128" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                                <path d="M52 126 L52 96 Q52 90 60 90 L82 90 Q88 90 88 98 L88 126 Q88 132 76 132 L70 132 L70 143" fill="none" stroke="#d97706" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="text-center sm:text-left flex-1">
+                            <span class="inline-block px-3 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-bold mb-1">
+                                模拟器 A · Simulator A
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">
+                                排遗
+                            </h2>
+                            <div class="text-sm sm:text-base font-bold text-orange-700">
+                                Egestion / Penyahtinjaan
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-2">
+                                亲手将富含膳食纤维或低纤维的食物拖进嘴巴，观察食物经过口腔、食道、胃、小肠、大肠与直肠的完整消化之旅，并了解粪便的形成与排出！
+                            </p>
+                        </div>
+                    </div>
+                    <div class="relative z-10 mt-4 pt-3 border-t border-orange-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500">包含：拖放喂食 · 7阶段动画 · 饮水量调节</span>
+                        <span class="px-4 py-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold text-sm sm:text-base shadow group-hover:translate-x-1 transition-transform">
+                            进入排遗模拟器 ▶
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 选项 B：排泄 -->
+                <div onclick="navigateTo('excretion')" class="group bg-white rounded-3xl p-5 sm:p-6 border-3 border-sky-200 hover:border-sky-400 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-sky-100/70 group-hover:scale-110 transition-transform"></div>
+                    <div class="relative z-10 flex flex-col sm:flex-row items-center gap-4">
+                        <!-- 卡通排泄器官插图 -->
+                        <div class="w-36 h-40 shrink-0 bg-gradient-to-b from-sky-50 to-cyan-100 rounded-3xl border-2 border-sky-200 flex items-center justify-center p-2 float-gentle">
+                            <svg viewBox="0 0 140 160" class="w-full h-full">
+                                <!-- 卡通男孩轮廓 -->
+                                <circle cx="70" cy="28" r="19" fill="#fde6d2" stroke="#0284c7" stroke-width="2"/>
+                                <path d="M53 22 Q70 7 87 22 Q87 11 70 9 Q53 11 53 22 Z" fill="#334155"/>
+                                <circle cx="64" cy="26" r="2.2" fill="#1e293b"/>
+                                <circle cx="76" cy="26" r="2.2" fill="#1e293b"/>
+                                <path d="M65 34 Q70 38 75 34" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+                                <!-- 汗珠 -->
+                                <path d="M93 20 Q96 26 93 29 Q90 26 93 20 Z" fill="#38bdf8"/>
+                                <path d="M36 60 Q36 50 54 50 L86 50 Q104 50 104 60 L108 145 L32 145 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+                                <!-- 气管与双肺 -->
+                                <path d="M70 47 L70 64" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                                <path d="M68 62 C52 62, 46 78, 50 92 C54 98, 66 94, 68 86 Z" fill="#fda4af" stroke="#e11d48" stroke-width="1.5"/>
+                                <path d="M72 62 C88 62, 94 78, 90 92 C86 98, 74 94, 72 86 Z" fill="#fda4af" stroke="#e11d48" stroke-width="1.5"/>
+                                <!-- 双肾与输尿管 -->
+                                <ellipse cx="57" cy="112" rx="6" ry="9" fill="#b45309" stroke="#78350f" stroke-width="1.5"/>
+                                <ellipse cx="83" cy="112" rx="6" ry="9" fill="#b45309" stroke="#78350f" stroke-width="1.5"/>
+                                <path d="M61 116 Q66 128 68 136 M79 116 Q74 128 72 136" fill="none" stroke="#facc15" stroke-width="2.2"/>
+                                <circle cx="70" cy="138" r="5" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                        <div class="text-center sm:text-left flex-1">
+                            <span class="inline-block px-3 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold mb-1">
+                                模拟器 B · Simulator B
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">
+                                排泄
+                            </h2>
+                            <div class="text-sm sm:text-base font-bold text-sky-700">
+                                Excretion / Perkumuhan
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-2">
+                                点击人体模型上的肺、皮肤和肾脏，观察它们如何分别排出二氧化碳和水蒸气、汗液与尿液，掌握排泄器官与对应排泄物！
+                            </p>
+                        </div>
+                    </div>
+                    <div class="relative z-10 mt-4 pt-3 border-t border-sky-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500">包含：三大排泄器官 · 微观放大动画 · 健康习惯</span>
+                        <span class="px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-600 text-white font-bold text-sm sm:text-base shadow group-hover:translate-x-1 transition-transform">
+                            进入排泄模拟器 ▶
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部互动知识测验入口横幅 -->
+            <div id="menu-quiz-card" onclick="navigateTo('quiz')" class="bg-gradient-to-r from-violet-50 via-purple-50 to-fuchsia-50 rounded-3xl p-4 sm:p-5 border-2 border-purple-300 hover:border-purple-500 shadow-md hover:shadow-lg transition cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 text-center sm:text-left">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center text-3xl shadow shrink-0">
+                        🏆
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <h3 class="text-lg sm:text-xl font-bold text-purple-950">
+                                互动知识测验（Knowledge Check Quiz）
+                            </h3>
+                            <span id="quiz-recommend-badge" class="px-2.5 py-0.5 rounded-full bg-purple-200 text-purple-900 text-xs font-bold">
+                                8 道 KSSR 四年级精选题目
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                            完成“排遗”和“排泄”两个模拟器后，快来挑战自我，检验你对核心科学概念的掌握程度！
+                        </p>
+                    </div>
+                </div>
+                <button class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-sm sm:text-base shadow shrink-0">
+                    开始挑战测验 ▶
+                </button>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             界面 2：模拟器 A —— 排遗 (EGESTION SIMULATOR)
+             ================================================================ -->
+        <section id="screen-egestion" class="hidden flex-1 flex-col gap-4">
+            <!-- 7阶段顶部进度条 -->
+            <div class="bg-white/90 rounded-2xl p-2.5 sm:p-3 border border-orange-200 shadow-sm overflow-x-auto">
+                <div class="flex items-center justify-between min-w-[640px] gap-1 text-xs sm:text-sm font-bold" id="egestion-step-bar">
+                    <div data-stage="1" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">① 口腔</div>
+                    <span class="text-slate-300">➔</span>
+                    <div data-stage="2" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">② 食道</div>
+                    <span class="text-slate-300">➔</span>
+                    <div data-stage="3" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">③ 胃</div>
+                    <span class="text-slate-300">➔</span>
+                    <div data-stage="4" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">④ 小肠</div>
+                    <span class="text-slate-300">➔</span>
+                    <div data-stage="5" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">⑤ 大肠</div>
+                    <span class="text-slate-300">➔</span>
+                    <div data-stage="6" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">⑥ 直肠</div>
+                    <span class="text-slate-300">➔</span>
+                    <div data-stage="7" class="eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition">⑦ 肛门排便</div>
+                </div>
+            </div>
+
+            <!-- 三栏主实验工作区 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+                <!-- 左栏 (4列)：动态科学知识面板 + 排遗总结 -->
+                <div class="lg:col-span-4 flex flex-col gap-4">
+                    <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-200 shadow-md flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-amber-100 pb-2.5 mb-3">
+                                <span class="text-sm font-bold text-amber-800 flex items-center gap-1.5">
+                                    <span>📖</span> 动态科学知识面板
+                                </span>
+                                <span id="eg-stage-badge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
+                                    准备阶段 · Ready
+                                </span>
+                            </div>
+
+                            <!-- 当前器官三语名称 -->
+                            <div class="bg-gradient-to-r from-orange-50 to-amber-50 rounded-2xl p-3 border border-orange-200 mb-3">
+                                <div class="text-xs text-slate-500 font-bold">当前器官 / Active Organ：</div>
+                                <div id="eg-organ-cn" class="text-xl sm:text-2xl font-bold text-orange-900 mt-0.5">
+                                    等待喂食食物
+                                </div>
+                                <div id="eg-organ-en-bm" class="text-xs sm:text-sm font-bold text-orange-700">
+                                    Drag food from the right panel into the mouth
+                                </div>
+                            </div>
+
+                            <!-- 当前科学过程 -->
+                            <div class="mb-3">
+                                <div class="text-xs text-slate-500 font-bold">科学过程 / Scientific Process：</div>
+                                <div id="eg-process-name" class="text-base sm:text-lg font-bold text-teal-800 bg-teal-50 px-3 py-1.5 rounded-xl border border-teal-200 mt-1">
+                                    摄食准备 (Ready for Ingestion)
+                                </div>
+                            </div>
+
+                            <!-- 器官功能与食物变化 -->
+                            <div class="space-y-2.5">
+                                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+                                    <div class="text-xs font-bold text-slate-500 mb-1">💡 科学解释与器官功能：</div>
+                                    <p id="eg-science-desc" class="text-sm sm:text-base text-slate-700 leading-relaxed">
+                                        请从右侧“食物选择面板”拖动 1 至 6 种食物放进人物的嘴巴里，再点击<strong>“开始消化之旅”</strong>，观察食物在消化系统中的变化！
+                                    </p>
+                                </div>
+
+                                <div id="eg-food-change-box" class="bg-sky-50/80 rounded-2xl p-3 border border-sky-200">
+                                    <div class="text-xs font-bold text-sky-800 mb-1">🔍 食物状态变化：</div>
+                                    <p id="eg-food-change" class="text-xs sm:text-sm text-sky-950">
+                                        小贴士：试着搭配不同的高纤维蔬果与低纤维肉类，并调节饮水量，看看最终形成的粪便有什么不同！
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 阶段 7 结果与排遗总结卡片 (完成排便后显示) -->
+                        <div id="eg-summary-card" class="hidden mt-4 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-3.5 border-2 border-emerald-400">
+                            <div class="text-sm font-bold text-emerald-900 flex items-center gap-1.5 mb-1">
+                                <span>✅</span> 排遗模拟结果与科学总结
+                            </div>
+                            <p id="eg-scenario-feedback" class="text-xs sm:text-sm text-slate-800 font-bold mb-2"></p>
+                            <div class="text-xs text-slate-700 bg-white/90 rounded-xl p-2.5 border border-emerald-200 space-y-1">
+                                <p><strong>什么是排遗（Egestion / Penyahtinjaan）？</strong><br>排遗是指身体将无法被消化或吸收的食物残渣，以粪便（Faeces / Tinja）的形式通过肛门排出体外的过程。</p>
+                                <p class="text-emerald-900 font-bold">📌 科学辨析：粪便主要由未消化的食物残渣、细菌、水分等组成。排遗与排泄是两个不同的生理过程！</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中栏 (4列)：卡通人物半透明消化系统模型 + 圆形放大镜 + 控制按钮 -->
+                <div class="lg:col-span-4 flex flex-col gap-3">
+                    <div class="bg-white rounded-3xl p-3 sm:p-4 border-2 border-emerald-200 shadow-md flex-1 flex flex-col items-center justify-between relative">
+                        <!-- 顶部向导提示气泡 -->
+                        <div id="eg-guide-bubble" class="w-full bg-amber-50 border border-amber-300 rounded-2xl px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-2">
+                            <span class="text-lg">🧚‍♀️</span>
+                            <span id="eg-guide-text">把右侧的食物拖到我的嘴巴里吧！（靠近会自动张嘴哦）</span>
+                        </div>
+
+                        <!-- 主 SVG 人体剖面与圆形大肠放大镜 -->
+                        <div class="relative w-full max-w-[360px] my-1 flex items-center justify-center">
+                            <svg id="egestion-svg" viewBox="0 0 340 440" class="w-full h-auto overflow-visible">
+                                <defs>
+                                    <clipPath id="magnifier-clip">
+                                        <circle cx="272" cy="295" r="58"/>
+                                    </clipPath>
+                                    <radialGradient id="bodyGlow" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#fffbeb"/>
+                                        <stop offset="100%" stop-color="#fde68a" stop-opacity="0.35"/>
+                                    </radialGradient>
+                                </defs>
+
+                                <!-- 人物背景光晕 -->
+                                <ellipse cx="145" cy="235" rx="115" ry="185" fill="url(#bodyGlow)"/>
+
+                                <!-- 人物身体外轮廓（半透明设计） -->
+                                <!-- 颈部与躯干 -->
+                                <path d="M126 112 L126 135 Q76 140 70 175 L58 295 L82 300 L90 215 L92 365 L198 365 L200 215 L208 300 L232 295 L220 175 Q214 140 164 135 L164 112 Z"
+                                      fill="#fef3c7" fill-opacity="0.72" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round"/>
+                                <!-- 裤子轮廓（留出透明窗口观察直肠与肛门） -->
+                                <path d="M92 340 L198 340 L195 422 L156 422 L145 378 L134 422 L95 422 Z"
+                                      fill="#bae6fd" fill-opacity="0.55" stroke="#0284c7" stroke-width="2"/>
+
+                                <!-- 头部 -->
+                                <circle cx="145" cy="68" r="46" fill="#fde6d2" stroke="#d97706" stroke-width="2.5"/>
+                                <!-- 头发 -->
+                                <path d="M100 58 Q105 18 145 18 Q185 18 190 58 Q175 36 145 36 Q115 36 100 58 Z" fill="#1e293b"/>
+                                <!-- 耳朵 -->
+                                <circle cx="98" cy="70" r="8" fill="#fde6d2" stroke="#d97706" stroke-width="2"/>
+                                <circle cx="192" cy="70" r="8" fill="#fde6d2" stroke="#d97706" stroke-width="2"/>
+
+                                <!-- 眉毛与眼睛（会根据状态切换 normal / chewing / straining / happy） -->
+                                <g id="face-eyes-normal">
+                                    <path d="M122 54 Q130 50 137 54" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                                    <path d="M153 54 Q160 50 168 54" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                                    <circle cx="130" cy="63" r="4.5" fill="#1e293b"/>
+                                    <circle cx="131.5" cy="61.5" r="1.5" fill="#ffffff"/>
+                                    <circle cx="160" cy="63" r="4.5" fill="#1e293b"/>
+                                    <circle cx="161.5" cy="61.5" r="1.5" fill="#ffffff"/>
+                                </g>
+                                <g id="face-eyes-strain" class="hidden">
+                                    <path d="M121 56 L136 62 L121 67" fill="none" stroke="#991b1b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M169 56 L154 62 L169 67" fill="none" stroke="#991b1b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <!-- 紧张汗滴 -->
+                                    <path d="M180 46 Q184 54 180 58 Q176 54 180 46 Z" fill="#38bdf8"/>
+                                </g>
+                                <!-- 腮红 -->
+                                <ellipse cx="117" cy="75" rx="6" ry="3.5" fill="#fda4af" opacity="0.65"/>
+                                <ellipse cx="173" cy="75" rx="6" ry="3.5" fill="#fda4af" opacity="0.65"/>
+
+                                <!-- 1. 口腔 (Mouth) 互动区 -->
+                                <g id="organ-mouth" class="transition-all">
+                                    <!-- 靠近时的目标光圈 -->
+                                    <circle id="mouth-drop-ring" cx="145" cy="88" r="24" fill="rgba(251, 146, 60, 0.18)" stroke="#f97316" stroke-width="2.5" stroke-dasharray="5 4" opacity="0"/>
+                                    <!-- 闭嘴微笑状态 -->
+                                    <path id="mouth-closed" d="M133 85 Q145 95 157 85" fill="none" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>
+                                    <!-- 张嘴状态（拖拽靠近或咀嚼时显现） -->
+                                    <g id="mouth-open" class="hidden">
+                                        <ellipse cx="145" cy="89" rx="14" ry="11" fill="#881337" stroke="#be123c" stroke-width="2"/>
+                                        <!-- 上下小牙齿 -->
+                                        <rect x="138" y="79" width="14" height="3.5" rx="1.5" fill="#ffffff"/>
+                                        <path d="M137 95 Q145 91 153 95 Q145 100 137 95 Z" fill="#fb7185"/>
+                                    </g>
+                                </g>
+
+                                <!-- 2. 食道 (Oesophagus) -->
+                                <g id="organ-oesophagus">
+                                    <path id="oesophagus-tube" d="M145 98 L145 178" fill="none" stroke="#fda4af" stroke-width="11" stroke-linecap="round"/>
+                                    <path d="M145 98 L145 178" fill="none" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.5"/>
+                                    <!-- 蠕动波纹环 -->
+                                    <ellipse id="peristalsis-ring" cx="145" cy="110" rx="8" ry="3.5" fill="none" stroke="#be123c" stroke-width="2.5" opacity="0"/>
+                                </g>
+
+                                <!-- 3. 胃 (Stomach) -->
+                                <g id="organ-stomach">
+                                    <path id="stomach-shape" d="M143 175 C168 172, 182 192, 174 214 C166 232, 134 230, 128 212 C124 200, 134 188, 143 175 Z"
+                                          fill="#fdba74" stroke="#ea580c" stroke-width="2.2"/>
+                                </g>
+
+                                <!-- 5. 大肠 (Large Intestine) 外框包绕小肠 -->
+                                <g id="organ-large-intestine">
+                                    <path id="large-intestine-shape" d="M114 316 L114 246 Q114 234 126 234 L166 234 Q178 234 178 246 L178 310 Q178 322 164 322 L146 322"
+                                          fill="none" stroke="#d97706" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M114 316 L114 246 Q114 234 126 234 L166 234 Q178 234 178 246 L178 310 Q178 322 164 322 L146 322"
+                                          fill="none" stroke="#fef3c7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+                                </g>
+
+                                <!-- 4. 小肠 (Small Intestine) 盘曲在中央 -->
+                                <g id="organ-small-intestine">
+                                    <path id="small-intestine-shape" d="M140 226 C158 228, 162 244, 134 248 C122 250, 124 264, 156 264 C168 264, 166 278, 134 280 C122 282, 126 296, 156 296 C164 296, 152 308, 120 310"
+                                          fill="none" stroke="#f59e0b" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </g>
+
+                                <!-- 6. 直肠 (Rectum) -->
+                                <g id="organ-rectum">
+                                    <path id="rectum-shape" d="M146 322 L146 352" fill="none" stroke="#b45309" stroke-width="14" stroke-linecap="round"/>
+                                    <path d="M146 322 L146 352" fill="none" stroke="#fde68a" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+                                </g>
+
+                                <!-- 7. 肛门 (Anus) -->
+                                <g id="organ-anus">
+                                    <ellipse id="anus-shape" cx="146" cy="360" rx="8" ry="4" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+                                </g>
+
+                                <!-- 器官中文标注线（清晰不遮挡动画） -->
+                                <g font-size="10.5" font-weight="bold" fill="#334155">
+                                    <text x="64" y="92">口腔</text>
+                                    <line x1="88" y1="89" x2="128" y2="89" stroke="#94a3b8" stroke-width="1"/>
+                                    <text x="64" y="145">食道</text>
+                                    <line x1="88" y1="142" x2="138" y2="142" stroke="#94a3b8" stroke-width="1"/>
+                                    <text x="195" y="198">胃</text>
+                                    <line x1="176" y1="195" x2="192" y2="195" stroke="#94a3b8" stroke-width="1"/>
+                                    <text x="58" y="275">小肠</text>
+                                    <line x1="82" y1="272" x2="124" y2="272" stroke="#94a3b8" stroke-width="1"/>
+                                    <text x="58" y="242">大肠</text>
+                                    <line x1="82" y1="239" x2="106" y2="239" stroke="#94a3b8" stroke-width="1"/>
+                                    <text x="86" y="344">直肠</text>
+                                    <line x1="110" y1="341" x2="138" y2="341" stroke="#94a3b8" stroke-width="1"/>
+                                    <text x="86" y="366">肛门</text>
+                                    <line x1="110" y1="363" x2="136" y2="363" stroke="#94a3b8" stroke-width="1"/>
+                                </g>
+
+                                <!-- 动态粒子与食物动画层 -->
+                                <g id="digestion-anim-layer"></g>
+
+                                <!-- 课本第27页灵感：圆形大肠水分吸收与粪便形成放大镜 -->
+                                <g id="magnifier-widget">
+                                    <!-- 连接虚线 -->
+                                    <line x1="175" y1="265" x2="225" y2="255" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="3 3"/>
+                                    <line x1="152" y1="342" x2="230" y2="338" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="3 3"/>
+                                    <!-- 放大镜底圆 -->
+                                    <circle cx="272" cy="295" r="58" fill="#f0f9ff" stroke="#0284c7" stroke-width="3.5"/>
+                                    <g clip-path="url(#magnifier-clip)">
+                                        <!-- 放大的大肠与直肠段 -->
+                                        <path d="M234 268 L286 268 Q298 268 298 282 L298 312 Q298 322 284 322 L272 322 L272 348"
+                                              fill="none" stroke="#d97706" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M234 268 L286 268 Q298 268 298 282 L298 312 Q298 322 284 322 L272 322 L272 348"
+                                              fill="none" stroke="#fef3c7" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <!-- 放大镜内的动态水滴与粪便粒子 -->
+                                        <g id="magnifier-anim-layer"></g>
+                                    </g>
+                                    <rect x="224" y="346" width="96" height="18" rx="9" fill="#0284c7"/>
+                                    <text x="272" y="358" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">🔍 大肠吸收水分特写</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- 底部主要动作按钮区：开始消化 / 暂停 / 开始排便 DEFECATE -->
+                        <div class="w-full flex flex-col gap-2 mt-1">
+                            <button id="btn-start-digestion" onclick="startDigestionSimulation()" disabled
+                                class="w-full py-2.5 px-4 rounded-2xl bg-slate-200 text-slate-400 font-bold text-sm sm:text-base shadow transition flex items-center justify-center gap-2 cursor-not-allowed">
+                                <span>▶</span>
+                                <span>开始消化之旅 (请先喂食食物)</span>
+                            </button>
+
+                            <button id="btn-pause-digestion" onclick="toggleDigestionPause()"
+                                class="hidden w-full py-2 px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm border border-amber-300 transition flex items-center justify-center gap-2 cursor-pointer">
+                                <span id="pause-dig-icon">⏸️</span>
+                                <span id="pause-dig-text">暂停观察当前阶段</span>
+                            </button>
+
+                            <!-- 第7阶段专属：开始排便 DEFECATE 按钮（必须手动点击） -->
+                            <button id="btn-defecate" onclick="handleDefecateClick()"
+                                class="hidden w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 hover:from-orange-600 hover:to-amber-600 active:scale-95 text-white font-bold text-base sm:text-lg shadow-lg border-2 border-white transition flex flex-col items-center justify-center cursor-pointer btn-defecate-ready">
+                                <span>💩 开始排便 DEFECATE</span>
+                                <span id="defecate-subtext" class="text-xs font-normal text-amber-50">点击按钮将粪便排出体外</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右栏 (4列)：食物选择面板 + 已进食餐盘 + 饮水量调节 -->
+                <div class="lg:col-span-4 flex flex-col gap-3">
+                    <!-- 食物拖拽面板 -->
+                    <div class="bg-white rounded-3xl p-4 border-2 border-orange-200 shadow-md">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-1.5">
+                                <span>🍽️</span> 食物选择面板（拖动喂食）
+                            </h3>
+                            <span class="text-xs text-orange-700 font-bold bg-orange-50 px-2 py-0.5 rounded-lg">Drag &amp; Drop</span>
+                        </div>
+
+                        <!-- A. 富含膳食纤维的食物 -->
+                        <div class="mb-3">
+                            <div class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200 mb-2 flex items-center justify-between">
+                                <span>🥦 A. 富含膳食纤维的食物 (Fibre-rich)</span>
+                                <span class="text-[11px]">植物性食物</span>
+                            </div>
+                            <div id="fibre-food-grid" class="grid grid-cols-4 sm:grid-cols-4 gap-1.5"></div>
+                        </div>
+
+                        <!-- B. 低膳食纤维食物 -->
+                        <div>
+                            <div class="text-xs font-bold text-rose-800 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-200 mb-2 flex items-center justify-between">
+                                <span>🍗 B. 低膳食纤维食物 (Low-fibre)</span>
+                                <span class="text-[11px]">几乎不含纤维</span>
+                            </div>
+                            <div id="low-fibre-food-grid" class="grid grid-cols-4 gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- 已进食餐盘 & 饮水量调节 -->
+                    <div class="bg-white rounded-3xl p-4 border-2 border-sky-200 shadow-md flex-1 flex flex-col justify-between gap-3">
+                        <!-- 已吃食物队列 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs sm:text-sm font-bold text-slate-700">
+                                    🥗 已进食餐盘 (<span id="eaten-count">0</span>/6 份)：
+                                </span>
+                                <button id="btn-clear-eaten" onclick="clearEatenFoods()" class="text-xs text-rose-600 hover:underline font-bold cursor-pointer hidden">
+                                    清空餐盘
+                                </button>
+                            </div>
+                            <div id="eaten-foods-list" class="min-h-[48px] bg-amber-50/70 rounded-2xl border border-dashed border-amber-300 p-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                                <span>尚未喂食，请将上方食物拖入人物嘴巴...</span>
+                            </div>
+                        </div>
+
+                        <!-- 饮水量调节控制 -->
+                        <div class="bg-sky-50/90 rounded-2xl p-3 border border-sky-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs sm:text-sm font-bold text-sky-900 flex items-center gap-1">
+                                    <span>💧</span> 每日饮水量调节 (Water Intake)
+                                </span>
+                                <span id="water-level-label" class="text-xs font-bold px-2 py-0.5 rounded-full bg-sky-200 text-sky-950">
+                                    充足饮水 (Sufficient)
+                                </span>
+                            </div>
+                            <input id="water-slider" type="range" min="1" max="3" value="3" oninput="updateWaterIntake(this.value)"
+                                   class="w-full accent-sky-600 cursor-pointer my-1">
+                            <div class="flex justify-between text-[11px] font-bold text-slate-600">
+                                <span>🥤 1. 饮水不足</span>
+                                <span>🥛 2. 适中</span>
+                                <span>💧💧 3. 充足饮水</span>
+                            </div>
+                        </div>
+
+                        <!-- 实时膳食纤维分析提示 -->
+                        <div id="meal-analysis-banner" class="text-xs bg-slate-100 text-slate-600 rounded-xl px-3 py-2 font-bold">
+                            📊 饮食分析：等待喂食食物以预测粪便形成状态。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             界面 3：模拟器 B —— 排泄 (EXCRETION SIMULATOR)
+             ================================================================ -->
+        <section id="screen-excretion" class="hidden flex-1 flex-col gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- 左侧 (5列)：半透明人体排泄模型（仅显示三大排泄器官） -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-4 border-2 border-sky-200 shadow-md flex flex-col items-center justify-between">
+                    <div class="w-full flex items-center justify-between bg-sky-50 border border-sky-200 rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-bold text-sky-950">
+                        <span>👆 点击人体内的<strong>肺、皮肤或肾脏</strong>进行探索：</span>
+                        <span id="ex-explored-count" class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-xs">已探索 0/3</span>
+                    </div>
+
+                    <!-- 人体排泄器官 SVG -->
+                    <div class="relative w-full max-w-[330px] my-2">
+                        <svg id="excretion-svg" viewBox="0 0 320 400" class="w-full h-auto overflow-visible">
+                            <!-- 头部 -->
+                            <circle cx="160" cy="58" r="40" fill="#fde6d2" stroke="#0284c7" stroke-width="2.2"/>
+                            <path d="M121 50 Q125 14 160 14 Q195 14 199 50 Q184 31 160 31 Q136 31 121 50 Z" fill="#1e293b"/>
+                            <circle cx="147" cy="54" r="4" fill="#1e293b"/>
+                            <circle cx="173" cy="54" r="4" fill="#1e293b"/>
+                            <path id="ex-mouth" d="M150 72 Q160 79 170 72" fill="none" stroke="#be123c" stroke-width="2.5" stroke-linecap="round"/>
+
+                            <!-- 可点击区域 2：皮肤 (Skin) 外层身体轮廓与表皮光带 -->
+                            <g id="ex-organ-skin" onclick="selectExcretoryOrgan('skin')" class="cursor-pointer group">
+                                <path id="skin-body-outline" d="M142 98 L142 118 Q92 124 85 158 L72 275 L96 280 L105 198 L107 375 L213 375 L215 198 L224 280 L248 275 L235 158 Q228 124 178 118 L178 98 Z"
+                                      fill="#fef3c7" fill-opacity="0.65" stroke="#f59e0b" stroke-width="4.5" stroke-linejoin="round"/>
+                                <!-- 皮肤汗珠装饰 -->
+                                <g id="skin-body-drops" opacity="0.45">
+                                    <path d="M92 175 Q95 182 92 185 Q89 182 92 175 Z" fill="#0ea5e9"/>
+                                    <path d="M228 175 Q231 182 228 185 Q225 182 228 175 Z" fill="#0ea5e9"/>
+                                    <path d="M196 42 Q199 49 196 52 Q193 49 196 42 Z" fill="#0ea5e9"/>
+                                </g>
+                            </g>
+
+                            <!-- 可点击区域 3：肺 (Lungs) 及呼吸道 -->
+                            <g id="ex-organ-lungs" onclick="selectExcretoryOrgan('lungs')" class="cursor-pointer">
+                                <!-- 气管与支气管 -->
+                                <path d="M160 82 L160 156" fill="none" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+                                <path d="M160 152 L142 168 M160 152 L178 168" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+                                <!-- 左肺与右肺 -->
+                                <g id="lungs-pair-group" style="transform-origin: 160px 175px;">
+                                    <path id="lung-left" d="M153 142 C125 142, 112 174, 118 204 C124 218, 150 212, 153 196 Z"
+                                          fill="#fda4af" stroke="#e11d48" stroke-width="2.5"/>
+                                    <path id="lung-right" d="M167 142 C195 142, 208 174, 202 204 C196 218, 170 212, 167 196 Z"
+                                          fill="#fda4af" stroke="#e11d48" stroke-width="2.5"/>
+                                </g>
+                            </g>
+
+                            <!-- 可点击区域 1：肾脏 (Kidneys) 与输尿管、膀胱 -->
+                            <g id="ex-organ-kidneys" onclick="selectExcretoryOrgan('kidneys')" class="cursor-pointer">
+                                <!-- 肾脏血管示意 -->
+                                <path d="M160 232 L160 296" stroke="#ef4444" stroke-width="3.5" opacity="0.55"/>
+                                <path d="M142 256 L178 256" stroke="#ef4444" stroke-width="3"/>
+                                <!-- 左右肾脏（蚕豆形） -->
+                                <path id="kidney-left" d="M138 238 C124 238, 122 272, 138 272 C146 272, 146 262, 142 255 C146 248, 146 238, 138 238 Z"
+                                      fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+                                <path id="kidney-right" d="M182 238 C196 238, 198 272, 182 272 C174 272, 174 262, 178 255 C174 248, 174 238, 182 238 Z"
+                                      fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+                                <!-- 输尿管 (Ureters) 与膀胱 (Bladder) 辅助显示 -->
+                                <path d="M142 264 Q152 295 155 320" fill="none" stroke="#eab308" stroke-width="3"/>
+                                <path d="M178 264 Q168 295 165 320" fill="none" stroke="#eab308" stroke-width="3"/>
+                                <ellipse cx="160" cy="328" rx="13" ry="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                            </g>
+
+                            <!-- 器官名称标签按钮（也可直接点击） -->
+                            <g font-size="11.5" font-weight="bold">
+                                <g onclick="selectExcretoryOrgan('lungs')" class="cursor-pointer">
+                                    <rect x="16" y="164" width="76" height="24" rx="12" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5"/>
+                                    <text x="54" y="180" text-anchor="middle" fill="#9f1239">🫁 肺 Lungs</text>
+                                    <line x1="92" y1="176" x2="118" y2="176" stroke="#e11d48" stroke-width="1.5"/>
+                                </g>
+
+                                <g onclick="selectExcretoryOrgan('skin')" class="cursor-pointer">
+                                    <rect x="228" y="132" width="80" height="24" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+                                    <text x="268" y="148" text-anchor="middle" fill="#92400e">🧴 皮肤 Skin</text>
+                                    <line x1="228" y1="144" x2="212" y2="148" stroke="#d97706" stroke-width="1.5"/>
+                                </g>
+
+                                <g onclick="selectExcretoryOrgan('kidneys')" class="cursor-pointer">
+                                    <rect x="12" y="244" width="88" height="24" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+                                    <text x="56" y="260" text-anchor="middle" fill="#9a3412">🫘 肾脏 Kidneys</text>
+                                    <line x1="100" y1="256" x2="125" y2="256" stroke="#c2410c" stroke-width="1.5"/>
+                                </g>
+                            </g>
+
+                            <!-- 人体上的排泄粒子层（呼气粒子等） -->
+                            <g id="excretion-body-anim-layer"></g>
+                        </svg>
+                    </div>
+
+                    <!-- 快捷器官切换按钮 -->
+                    <div class="w-full grid grid-cols-3 gap-2">
+                        <button id="btn-ex-lungs" onclick="selectExcretoryOrgan('lungs')" class="py-2 px-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-900 font-bold text-xs sm:text-sm transition cursor-pointer">
+                            🫁 肺 (Lungs)
+                        </button>
+                        <button id="btn-ex-skin" onclick="selectExcretoryOrgan('skin')" class="py-2 px-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-900 font-bold text-xs sm:text-sm transition cursor-pointer">
+                            🧴 皮肤 (Skin)
+                        </button>
+                        <button id="btn-ex-kidneys" onclick="selectExcretoryOrgan('kidneys')" class="py-2 px-2 rounded-2xl bg-orange-50 hover:bg-orange-100 border-2 border-orange-200 text-orange-900 font-bold text-xs sm:text-sm transition cursor-pointer">
+                            🫘 肾脏 (Kidneys)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右侧 (7列)：器官专属动态微观动画窗口 + 科学解说 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border-2 border-sky-200 shadow-md flex flex-col justify-between gap-4">
+                    <div>
+                        <!-- 标题与排泄物徽章 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-100 pb-3">
+                            <div>
+                                <div class="text-xs font-bold text-slate-500">当前排泄器官 / Selected Excretory Organ：</div>
+                                <h2 id="ex-organ-title" class="text-2xl sm:text-3xl font-bold text-sky-950">
+                                    请点击左侧人体器官开始探索
+                                </h2>
+                            </div>
+                            <div class="bg-sky-100 border border-sky-300 px-3.5 py-2 rounded-2xl text-right">
+                                <div class="text-[11px] font-bold text-sky-800">排泄物 / Excretory Product：</div>
+                                <div id="ex-waste-name" class="text-sm sm:text-base font-bold text-sky-950">
+                                    ——
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 专属生理过程放大动画舞台 -->
+                        <div class="mt-4 bg-gradient-to-b from-slate-50 to-sky-50/70 rounded-3xl border-2 border-sky-200 p-3 sm:p-4 relative overflow-hidden">
+                            <div class="flex items-center justify-between text-xs font-bold text-sky-800 mb-2">
+                                <span id="ex-anim-caption">🎬 器官排泄过程动态示意图</span>
+                                <span class="px-2 py-0.5 rounded-full bg-white border border-sky-200 text-[11px]">实时生理动画</span>
+                            </div>
+
+                            <!-- 动态放大 SVG 画布（根据点击的肾脏 / 皮肤 / 肺切换专属精细结构动画） -->
+                            <div class="w-full h-56 sm:h-64 flex items-center justify-center">
+                                <svg id="excretion-detail-svg" viewBox="0 0 460 230" class="w-full h-full">
+                                    <!-- 默认引导画面 -->
+                                    <g id="ex-detail-placeholder">
+                                        <rect x="60" y="35" width="340" height="160" rx="24" fill="#ffffff" stroke="#bae6fd" stroke-width="2" stroke-dasharray="6 4"/>
+                                        <text x="230" y="105" text-anchor="middle" font-size="18" font-weight="bold" fill="#0369a1">👈 请点击左侧的 肺、皮肤 或 肾脏</text>
+                                        <text x="230" y="135" text-anchor="middle" font-size="14" fill="#64748b">观察它们如何把新陈代谢产生的废物排出体外！</text>
+                                    </g>
+                                    <!-- 动态渲染容器 -->
+                                    <g id="ex-detail-stage"></g>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 科学解释与课本科学充电站 -->
+                    <div class="space-y-2.5">
+                        <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200">
+                            <div class="text-xs font-bold text-amber-900 mb-1">📖 科学解释（四年级 KSSR）：</div>
+                            <p id="ex-science-explanation" class="text-sm sm:text-base text-slate-800 leading-relaxed">
+                                排泄（Excretion / Perkumuhan）是身体将新陈代谢过程中产生的废物排出体外的过程。点击任意排泄器官查看详细机制！
+                            </p>
+                        </div>
+
+                        <div id="ex-extra-tip" class="bg-emerald-50 rounded-2xl p-3 border border-emerald-200 text-xs sm:text-sm text-emerald-950 font-bold">
+                            💡 重要概念区分：排泄的主要目的是清除身体新陈代谢产生的废物（尿液、汗液、二氧化碳及水蒸气），而不是排出无法消化的食物残渣（那是“排遗”）。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部：排泄知识总结对照表 + 课本第31页健康生活习惯 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- 排泄器官与排泄物对照表 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 border-2 border-sky-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">📋 排泄器官与对应排泄物总结表（点击任意行高亮器官）</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse rounded-2xl overflow-hidden text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-sky-600 text-white">
+                                    <th class="py-2.5 px-3">排泄器官 (Excretory Organ)</th>
+                                    <th class="py-2.5 px-3">排泄物 (Excretory Product)</th>
+                                    <th class="py-2.5 px-3">排泄方式</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-sky-100 font-bold">
+                                <tr id="ex-row-kidneys" onclick="selectExcretoryOrgan('kidneys')" class="hover:bg-sky-50 cursor-pointer transition">
+                                    <td class="py-2.5 px-3 text-orange-900">🫘 肾脏 (Kidneys / Buah Pinggang)</td>
+                                    <td class="py-2.5 px-3 text-amber-800">尿液 (Urine / Air Kencing)</td>
+                                    <td class="py-2.5 px-3 text-slate-600">排尿</td>
+                                </tr>
+                                <tr id="ex-row-skin" onclick="selectExcretoryOrgan('skin')" class="hover:bg-sky-50 cursor-pointer transition">
+                                    <td class="py-2.5 px-3 text-amber-900">🧴 皮肤 (Skin / Kulit)</td>
+                                    <td class="py-2.5 px-3 text-sky-800">汗液 (Sweat / Peluh)</td>
+                                    <td class="py-2.5 px-3 text-slate-600">排汗</td>
+                                </tr>
+                                <tr id="ex-row-lungs" onclick="selectExcretoryOrgan('lungs')" class="hover:bg-sky-50 cursor-pointer transition">
+                                    <td class="py-2.5 px-3 text-rose-900">🫁 肺 (Lungs / Peparu)</td>
+                                    <td class="py-2.5 px-3 text-indigo-800">二氧化碳及水蒸气 (Carbon Dioxide &amp; Water Vapour)</td>
+                                    <td class="py-2.5 px-3 text-slate-600">呼气</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- KSSR 课本第31页：有助排遗和排泄的生活习惯 -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-4 border-2 border-emerald-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-emerald-950 mb-1">🌟 有助排遗和排泄的健康习惯（KSSR 课本第31页）</h3>
+                        <p class="text-xs text-slate-600 mb-2.5">如果粪便和排泄物没有及时排出，会在体内堆积形成毒素危害健康。点击了解五大好习惯：</p>
+                        <div class="flex flex-wrap gap-1.5" id="healthy-habits-btns">
+                            <button onclick="showHabitTip('water')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-sky-100 border border-sky-300 text-xs font-bold text-sky-900 cursor-pointer">💧 多喝水</button>
+                            <button onclick="showHabitTip('veggie')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-xs font-bold text-emerald-900 cursor-pointer">🥬 多吃蔬果</button>
+                            <button onclick="showHabitTip('exercise')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer">🏃 适量运动</button>
+                            <button onclick="showHabitTip('lowsalt')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-100 border border-orange-300 text-xs font-bold text-orange-900 cursor-pointer">🧂 少吃高盐分食物</button>
+                            <button onclick="showHabitTip('nosmoke')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-xs font-bold text-rose-900 cursor-pointer">🚭 远离香烟</button>
+                        </div>
+                    </div>
+                    <div id="habit-tip-box" class="mt-2.5 bg-white/90 rounded-2xl p-2.5 border border-emerald-200 text-xs sm:text-sm text-slate-700 font-bold">
+                        👆 点击上方任意好习惯卡片，看看它如何保护我们的排遗和排泄器官！
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             界面 4：互动知识测验 (KNOWLEDGE CHECK QUIZ)
+             ================================================================ -->
+        <section id="screen-quiz" class="hidden flex-1 flex-col items-center justify-center">
+            <div class="max-w-3xl w-full bg-white rounded-3xl p-5 sm:p-8 border-2 border-purple-200 shadow-xl">
+                <!-- 测验头部 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-4 mb-5">
+                    <div>
+                        <span class="px-3 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">
+                            KSSR 四年级科学 · 互动小测验
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mt-1">
+                            排遗与排泄知识大挑战
+                        </h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-2xl text-sm font-bold text-amber-900">
+                            得分：<span id="quiz-score">0</span> / 8
+                        </div>
+                        <div class="bg-purple-50 border border-purple-200 px-3.5 py-1.5 rounded-2xl text-sm font-bold text-purple-900">
+                            第 <span id="quiz-q-num">1</span> / 8 题
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 题目作答区 -->
+                <div id="quiz-active-area">
+                    <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-2xl p-4 sm:p-5 border border-purple-200 mb-4">
+                        <div id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed">
+                            题目加载中...
+                        </div>
+                    </div>
+
+                    <!-- 四个选项按钮 -->
+                    <div id="quiz-options-list" class="grid grid-cols-1 gap-3"></div>
+
+                    <!-- 即时反馈区 -->
+                    <div id="quiz-feedback-box" class="hidden mt-4 rounded-2xl p-4 border-2 text-sm sm:text-base">
+                        <div id="quiz-feedback-title" class="font-bold text-base sm:text-lg mb-1"></div>
+                        <p id="quiz-feedback-desc" class="text-slate-700"></p>
+                    </div>
+
+                    <!-- 下一题按钮 -->
+                    <div class="mt-5 flex justify-end">
+                        <button id="btn-quiz-next" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-base shadow-md cursor-pointer">
+                            下一题 ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 测验成绩总结区 -->
+                <div id="quiz-result-area" class="hidden text-center py-4">
+                    <div id="quiz-result-emoji" class="text-6xl mb-3">🏆</div>
+                    <h3 id="quiz-result-title" class="text-2xl sm:text-3xl font-bold text-purple-950">恭喜完成测验！</h3>
+                    <div class="my-4 inline-block bg-purple-50 border-2 border-purple-300 rounded-3xl px-8 py-4">
+                        <div class="text-sm text-purple-700 font-bold">你的最终得分</div>
+                        <div class="text-4xl sm:text-5xl font-bold text-purple-900 my-1">
+                            <span id="quiz-final-score">8</span> <span class="text-xl text-slate-500">/ 8 分</span>
+                        </div>
+                        <div id="quiz-final-comment" class="text-sm font-bold text-emerald-700 mt-1"></div>
+                    </div>
+
+                    <div class="max-w-xl mx-auto bg-amber-50 rounded-2xl p-4 border border-amber-200 text-left text-xs sm:text-sm text-slate-700 space-y-1.5 mb-6">
+                        <div class="font-bold text-amber-900">📌 KSSR 核心重点回顾：</div>
+                        <p>• <strong>排遗（Egestion）</strong>：把未被消化吸收的食物残渣以粪便形式通过肛门排出体外。</p>
+                        <p>• <strong>排泄（Excretion）</strong>：把新陈代谢产生的废物排出体外（<strong>肾脏</strong>排尿液、<strong>皮肤</strong>排汗液、<strong>肺</strong>呼出二氧化碳及水蒸气）。</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button onclick="resetQuiz()" class="px-6 py-3 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-base shadow cursor-pointer">
+                            🔄 重新作答 (Retry)
+                        </button>
+                        <button onclick="navigateTo('menu')" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow cursor-pointer">
+                            🏠 返回主页 (Home)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 核心交互与物理动画引擎 ==================== -->
+    <script>
+        /********************************************************************
+         * 1. Web Audio API 轻量级科学拟真音效引擎 (零外部音频依赖)
+         ********************************************************************/
+        class ScienceAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            toggle() {
+                this.enabled = !this.enabled;
+                document.getElementById('sound-icon').textContent = this.enabled ? '🔊' : '🔇';
+                document.getElementById('sound-label').textContent = this.enabled ? '音效开' : '已静音';
+                if (this.enabled) this.playTone(520, 'sine', 0.1, 0.12);
+            }
+            playTone(freq, type = 'sine', duration = 0.15, gainVal = 0.12, endFreq = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                gain.gain.setValueAtTime(gainVal, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+            playPop() {
+                this.playTone(420, 'sine', 0.12, 0.14, 680);
+            }
+            playChew() {
+                this.playTone(220, 'triangle', 0.09, 0.12, 140);
+                setTimeout(() => this.playTone(260, 'triangle', 0.09, 0.12, 160), 140);
+            }
+            playGulp() {
+                this.playTone(340, 'sine', 0.18, 0.14, 180);
+            }
+            playWaterDrop() {
+                this.playTone(580, 'sine', 0.14, 0.1, 920);
+            }
+            playExhale() {
+                this.playTone(280, 'sine', 0.35, 0.08, 160);
+            }
+            playEffort() {
+                this.playTone(170, 'sawtooth', 0.16, 0.09, 130);
+            }
+            playDefecateSuccess() {
+                this.playTone(300, 'sine', 0.14, 0.15, 520);
+                setTimeout(() => this.playTone(520, 'triangle', 0.22, 0.15, 780), 120);
+            }
+            playQuizCorrect() {
+                this.playTone(523.25, 'triangle', 0.14, 0.14);
+                setTimeout(() => this.playTone(659.25, 'triangle', 0.14, 0.14), 110);
+                setTimeout(() => this.playTone(783.99, 'triangle', 0.24, 0.15), 220);
+            }
+            playQuizWrong() {
+                this.playTone(260, 'sawtooth', 0.18, 0.1, 190);
+            }
+        }
+        const sfx = new ScienceAudio();
+
+        function toggleSound() {
+            sfx.toggle();
+        }
+
+        let toastTimer = null;
+        function showToast(text, icon = '💡') {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-text').textContent = text;
+            document.getElementById('toast-icon').textContent = icon;
+            banner.classList.remove('opacity-0', '-translate-y-2');
+            banner.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('opacity-0', '-translate-y-2');
+                banner.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+
+        /********************************************************************
+         * 2. 全局导航与学习进度状态
+         ********************************************************************/
+        const appState = {
+            currentScreen: 'menu',
+            completed: {
+                egestion: false,
+                excretion: false,
+                quiz: false
+            }
+        };
+
+        function updateProgressUI() {
+            const e1 = document.getElementById('prog-egestion');
+            const e2 = document.getElementById('prog-excretion');
+            const e3 = document.getElementById('prog-quiz');
+
+            if (appState.completed.egestion) {
+                e1.textContent = '🍎 排遗 ✅';
+                e1.className = 'px-2 py-0.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 transition';
+            }
+            if (appState.completed.excretion) {
+                e2.textContent = '💧 排泄 ✅';
+                e2.className = 'px-2 py-0.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 transition';
+            }
+            if (appState.completed.quiz) {
+                e3.textContent = '📝 测验 ✅';
+                e3.className = 'px-2 py-0.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 transition';
+            }
+
+            if (appState.completed.egestion && appState.completed.excretion && !appState.completed.quiz) {
+                const badge = document.getElementById('quiz-recommend-badge');
+                badge.textContent = '✨ 双模拟器已完成！推荐挑战';
+                badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-300 text-amber-950 text-xs font-bold animate-pulse';
+            }
+        }
+
+        function navigateTo(screen) {
+            sfx.playPop();
+            appState.currentScreen = screen;
+
+            ['menu', 'egestion', 'excretion', 'quiz'].forEach(id => {
+                const el = document.getElementById(`screen-${id}`);
+                if (id === screen) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+
+            const btnHome = document.getElementById('btn-home');
+            const btnReset = document.getElementById('btn-reset');
+            if (screen === 'menu') {
+                btnHome.classList.add('hidden');
+                btnHome.classList.remove('flex');
+                btnReset.classList.add('hidden');
+                btnReset.classList.remove('flex');
+                stopExcretionAnimation();
+            } else {
+                btnHome.classList.remove('hidden');
+                btnHome.classList.add('flex');
+                btnReset.classList.remove('hidden');
+                btnReset.classList.add('flex');
+            }
+
+            if (screen === 'quiz') {
+                renderQuizQuestion();
+            }
+        }
+
+        function resetCurrentScreen() {
+            sfx.playPop();
+            if (appState.currentScreen === 'egestion') {
+                resetEgestionSimulator();
+                showToast('排遗模拟器已重置，请重新拖放食物！', '🔄');
+            } else if (appState.currentScreen === 'excretion') {
+                resetExcretionSimulator();
+                showToast('排泄模拟器已重置！', '🔄');
+            } else if (appState.currentScreen === 'quiz') {
+                resetQuiz();
+                showToast('测验已重置，重新开始答题吧！', '🔄');
+            }
+        }
+
+        /********************************************************************
+         * 3. 模拟器 A：排遗 (EGESTION SIMULATOR) 数据与逻辑
+         ********************************************************************/
+        const FOOD_ITEMS = [
+            // A. 富含膳食纤维的食物 (Fibre-rich Foods)
+            { id: 'broccoli', name: '西兰花', en: 'Broccoli', bm: 'Brokoli', icon: '🥦', category: 'fibre', fibreScore: 2, color: '#16a34a' },
+            { id: 'spinach', name: '菠菜', en: 'Spinach', bm: 'Bayam', icon: '🥬', category: 'fibre', fibreScore: 2, color: '#15803d' },
+            { id: 'carrot', name: '胡萝卜', en: 'Carrot', bm: 'Lobak Merah', icon: '🥕', category: 'fibre', fibreScore: 2, color: '#ea580c' },
+            { id: 'apple', name: '苹果', en: 'Apple', bm: 'Epal', icon: '🍎', category: 'fibre', fibreScore: 2, color: '#dc2626' },
+            { id: 'banana', name: '香蕉', en: 'Banana', bm: 'Pisang', icon: '🍌', category: 'fibre', fibreScore: 2, color: '#eab308' },
+            { id: 'papaya', name: '木瓜', en: 'Papaya', bm: 'Betik', icon: '🥭', category: 'fibre', fibreScore: 2, color: '#f97316' },
+            { id: 'bread', name: '全谷物面包', en: 'Wholegrain Bread', bm: 'Roti Bijirin Penuh', icon: '🍞', category: 'fibre', fibreScore: 2, color: '#b45309' },
+            // B. 低膳食纤维食物 (Low-fibre Foods)
+            { id: 'meat', name: '肉类', en: 'Meat', bm: 'Daging', icon: '🥩', category: 'low', fibreScore: 0, color: '#991b1b' },
+            { id: 'chicken', name: '鸡肉', en: 'Chicken', bm: 'Ayam', icon: '🍗', category: 'low', fibreScore: 0, color: '#c2410c' },
+            { id: 'fish', name: '鱼肉', en: 'Fish', bm: 'Ikan', icon: '🐟', category: 'low', fibreScore: 0, color: '#0284c7' },
+            { id: 'eggs', name: '鸡蛋', en: 'Eggs', bm: 'Telur', icon: '🥚', category: 'low', fibreScore: 0, color: '#ca8a04' }
+        ];
+
+        const DIGESTION_STAGES_INFO = {
+            1: {
+                organCn: '口腔',
+                organEnBm: 'Mouth / Mulut',
+                process: '摄食 (Ingestion / Pengingesan)',
+                desc: '口腔通过牙齿咀嚼，将食物分解成较小的碎块。唾液与食物混合，帮助形成食团，以便吞咽。',
+                change: '整块食物正在被牙齿咬碎，并与唾液混合成柔软湿润的“食团”。',
+                guide: '第一阶段：牙齿正在仔细咀嚼食物，混合唾液后准备吞咽！'
+            },
+            2: {
+                organCn: '食道',
+                organEnBm: 'Oesophagus / Esofagus',
+                process: '蠕动作用 (Peristalsis / Peristalsis)',
+                desc: '食道通过肌肉有规律地收缩和舒张，将食物推送至胃部。这种运动称为蠕动作用。',
+                change: '食团顺着食道管壁的波浪式肌肉蠕动，平稳向下推送到胃里。',
+                guide: '第二阶段：观察食道肌肉的波浪式蠕动，正把食团推向胃部！'
+            },
+            3: {
+                organCn: '胃',
+                organEnBm: 'Stomach / Perut',
+                process: '胃部消化 (Stomach Digestion / Pencernaan di Perut)',
+                desc: '胃通过肌肉收缩搅拌食物，并使食物与胃液混合，帮助进一步消化食物。',
+                change: '胃壁有节奏地收缩搅拌，食团与胃液充分混合，逐渐变成更细腻的糊状混合物。',
+                guide: '第三阶段：胃正在收缩搅拌食物，与胃液充分混合！'
+            },
+            4: {
+                organCn: '小肠',
+                organEnBm: 'Small Intestine / Usus Kecil',
+                process: '营养吸收 (Nutrient Absorption / Penyerapan Nutrien)',
+                desc: '消化过程继续在小肠中进行。消化后的营养物质通过小肠壁被吸收到血液中，并输送至身体各部分。',
+                change: '看！彩色发光粒子代表“营养物质”，正穿过小肠壁进入血液；无法消化的“食物残渣”则继续进入大肠。',
+                guide: '第四阶段：营养物质被小肠吸收进入血液，未消化的食物残渣继续前进！'
+            },
+            5: {
+                organCn: '大肠',
+                organEnBm: 'Large Intestine / Usus Besar',
+                process: '水分吸收 (Water Absorption / Penyerapan Air)',
+                desc: '未消化的食物残渣进入大肠后，部分水分被吸收。剩余的物质逐渐形成粪便。',
+                change: '观察右侧圆形放大镜：蓝色水滴（水分）正从残渣中被大肠壁吸收，残渣逐渐成形为粪便！',
+                guide: '第五阶段：大肠正在吸收多余水分，食物残渣逐渐形成粪便！'
+            },
+            6: {
+                organCn: '直肠',
+                organEnBm: 'Rectum / Rektum',
+                process: '储存粪便 (Faeces Storage / Penyimpanan Tinja)',
+                desc: '直肠暂时储存粪便，直到身体准备排便。',
+                change: '粪便已经进入直肠并暂时储存在这里，等待你发出排便指令！',
+                guide: '第六阶段：粪便已储存在直肠中，请亲自点击下方【开始排便 DEFECATE】按钮！'
+            },
+            7: {
+                organCn: '肛门及排便',
+                organEnBm: 'Anus and Defecation / Dubur dan Penyahtinjaan',
+                process: '排遗 (Egestion / Penyahtinjaan)',
+                desc: '粪便从直肠经过肛门排出体外，完成排遗过程。',
+                change: '粪便正通过肛门排出体外！',
+                guide: '第七阶段：正在进行排便！观察粪便的形态与排出顺畅度。'
+            }
+        };
+
+        const egestionState = {
+            eatenFoods: [],
+            waterLevel: 3, // 1: 低, 2: 中, 3: 充足
+            isRunning: false,
+            isPaused: false,
+            currentStage: 0,
+            rafId: null,
+            scenario: 'healthy', // 'healthy' | 'constipated'
+            defecateClicksNeeded: 1,
+            defecateClicksDone: 0,
+            defecateCompleted: false
+        };
+
+        // 渲染右侧食物卡片并绑定 Pointer 拖放事件
+        function initFoodPanels() {
+            const fibreGrid = document.getElementById('fibre-food-grid');
+            const lowGrid = document.getElementById('low-fibre-food-grid');
+            fibreGrid.innerHTML = '';
+            lowGrid.innerHTML = '';
+
+            FOOD_ITEMS.forEach(food => {
+                const card = document.createElement('div');
+                card.className = `food-card select-none touch-none cursor-grab active:cursor-grabbing rounded-2xl p-1.5 border-2 transition flex flex-col items-center text-center shadow-sm hover:scale-105 ${
+                    food.category === 'fibre'
+                        ? 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-400'
+                        : 'bg-rose-50/70 border-rose-200 hover:border-rose-400'
+                }`;
+                card.innerHTML = `
+                    <span class="text-2xl sm:text-3xl leading-none my-0.5">${food.icon}</span>
+                    <span class="text-xs font-bold text-slate-800 leading-tight">${food.name}</span>
+                    <span class="text-[9px] text-slate-500 leading-tight truncate w-full">${food.en}</span>
+                    <span class="text-[9px] text-slate-400 leading-tight truncate w-full">${food.bm}</span>
+                `;
+                attachFoodDrag(card, food);
+                if (food.category === 'fibre') {
+                    fibreGrid.appendChild(card);
+                } else {
+                    lowGrid.appendChild(card);
+                }
+            });
+        }
+
+        // 真实跨平台拖放逻辑（鼠标 + 平板触控）
+        function attachFoodDrag(element, food) {
+            element.addEventListener('pointerdown', (e) => {
+                if (egestionState.isRunning || egestionState.defecateCompleted) {
+                    showToast('当前正在进行消化模拟，如需重新选食物请先点击“重置实验”！', '⚠️');
+                    return;
+                }
+                if (egestionState.eatenFoods.length >= 6) {
+                    showToast('餐盘已经装满 6 份食物啦，请点击“开始消化之旅”！', '🥗');
+                    return;
+                }
+                e.preventDefault();
+                sfx.init();
+
+                const ghost = document.createElement('div');
+                ghost.className = 'drag-ghost bg-white/95 rounded-2xl px-3 py-2 border-2 border-orange-400 flex flex-col items-center';
+                ghost.innerHTML = `<span class="text-4xl">${food.icon}</span><span class="text-xs font-bold text-orange-900">${food.name}</span>`;
+                ghost.style.left = `${e.clientX}px`;
+                ghost.style.top = `${e.clientY}px`;
+                document.body.appendChild(ghost);
+                element.style.opacity = '0.45';
+
+                const mouthRing = document.getElementById('mouth-drop-ring');
+                mouthRing.setAttribute('opacity', '1');
+
+                const onPointerMove = (ev) => {
+                    ghost.style.left = `${ev.clientX}px`;
+                    ghost.style.top = `${ev.clientY}px`;
+
+                    if (isNearMouth(ev.clientX, ev.clientY)) {
+                        setMouthOpen(true);
+                        mouthRing.setAttribute('fill', 'rgba(249, 115, 22, 0.38)');
+                        mouthRing.setAttribute('r', '28');
+                    } else {
+                        setMouthOpen(false);
+                        mouthRing.setAttribute('fill', 'rgba(251, 146, 60, 0.18)');
+                        mouthRing.setAttribute('r', '24');
+                    }
+                };
+
+                const onPointerUp = (ev) => {
+                    window.removeEventListener('pointermove', onPointerMove);
+                    window.removeEventListener('pointerup', onPointerUp);
+                    mouthRing.setAttribute('opacity', '0');
+                    mouthRing.setAttribute('r', '24');
+
+                    if (isNearMouth(ev.clientX, ev.clientY)) {
+                        // 成功投入嘴巴！
+                        ghost.remove();
+                        element.style.opacity = '1';
+                        feedFoodIntoMouth(food);
+                    } else {
+                        // 在嘴巴以外放开：平滑飞回原位
+                        setMouthOpen(false);
+                        const rect = element.getBoundingClientRect();
+                        ghost.style.transition = 'all 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                        ghost.style.left = `${rect.left + rect.width / 2}px`;
+                        ghost.style.top = `${rect.top + rect.height / 2}px`;
+                        ghost.style.transform = 'translate(-50%, -50%) scale(0.9)';
+                        setTimeout(() => {
+                            ghost.remove();
+                            element.style.opacity = '1';
+                        }, 280);
+                    }
+                };
+
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+            });
+        }
+
+        function isNearMouth(clientX, clientY) {
+            const svg = document.getElementById('egestion-svg');
+            const rect = svg.getBoundingClientRect();
+            // SVG viewBox 是 340 x 440，嘴巴中心大约在 (145, 89)
+            const mouthClientX = rect.left + (145 / 340) * rect.width;
+            const mouthClientY = rect.top + (89 / 440) * rect.height;
+            const dist = Math.hypot(clientX - mouthClientX, clientY - mouthClientY);
+            return dist <= Math.max(58, rect.width * 0.18);
+        }
+
+        function setMouthOpen(open) {
+            const closedEl = document.getElementById('mouth-closed');
+            const openEl = document.getElementById('mouth-open');
+            if (open) {
+                closedEl.classList.add('hidden');
+                openEl.classList.remove('hidden');
+            } else {
+                openEl.classList.add('hidden');
+                closedEl.classList.remove('hidden');
+            }
+        }
+
+        // 喂食成功：播放简短咀嚼与吞咽动作，并加入已进食餐盘
+        function feedFoodIntoMouth(food) {
+            egestionState.eatenFoods.push(food);
+            sfx.playChew();
+
+            // 播放3次张合咀嚼动画
+            let chewCount = 0;
+            const chewInterval = setInterval(() => {
+                setMouthOpen(chewCount % 2 === 0);
+                chewCount++;
+                if (chewCount > 4) {
+                    clearInterval(chewInterval);
+                    setMouthOpen(false);
+                    sfx.playGulp();
+                }
+            }, 130);
+
+            updateEatenFoodsUI();
+            updateMealAnalysis();
+        }
+
+        function removeEatenFood(index) {
+            if (egestionState.isRunning) return;
+            sfx.playPop();
+            egestionState.eatenFoods.splice(index, 1);
+            updateEatenFoodsUI();
+            updateMealAnalysis();
+        }
+
+        function clearEatenFoods() {
+            if (egestionState.isRunning) return;
+            sfx.playPop();
+            egestionState.eatenFoods = [];
+            updateEatenFoodsUI();
+            updateMealAnalysis();
+        }
+
+        function updateEatenFoodsUI() {
+            const listEl = document.getElementById('eaten-foods-list');
+            const countEl = document.getElementById('eaten-count');
+            const clearBtn = document.getElementById('btn-clear-eaten');
+            const startBtn = document.getElementById('btn-start-digestion');
+
+            countEl.textContent = egestionState.eatenFoods.length;
+
+            if (egestionState.eatenFoods.length === 0) {
+                listEl.innerHTML = '<span>尚未喂食，请将上方食物拖入人物嘴巴...</span>';
+                clearBtn.classList.add('hidden');
+                startBtn.disabled = true;
+                startBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-slate-200 text-slate-400 font-bold text-sm sm:text-base shadow transition flex items-center justify-center gap-2 cursor-not-allowed';
+                startBtn.innerHTML = '<span>▶</span><span>开始消化之旅 (请先喂食食物)</span>';
+            } else {
+                clearBtn.classList.remove('hidden');
+                listEl.innerHTML = egestionState.eatenFoods.map((f, idx) => `
+                    <span onclick="removeEatenFood(${idx})" title="点击移除" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-white border border-amber-300 shadow-xs text-xs font-bold text-slate-800 cursor-pointer hover:bg-rose-50">
+                        <span>${f.icon}</span>
+                        <span>${f.name}</span>
+                        <span class="text-rose-400 ml-0.5">×</span>
+                    </span>
+                `).join('');
+
+                startBtn.disabled = false;
+                startBtn.className = 'w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 cursor-pointer';
+                startBtn.innerHTML = `<span>▶</span><span>开始消化之旅（已选 ${egestionState.eatenFoods.length} 份食物）</span>`;
+            }
+        }
+
+        function updateWaterIntake(val) {
+            egestionState.waterLevel = parseInt(val, 10);
+            sfx.playWaterDrop();
+            const label = document.getElementById('water-level-label');
+            if (egestionState.waterLevel === 1) {
+                label.textContent = '饮水不足 (Low)';
+                label.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-rose-200 text-rose-950';
+            } else if (egestionState.waterLevel === 2) {
+                label.textContent = '适中 (Moderate)';
+                label.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-950';
+            } else {
+                label.textContent = '充足饮水 (Sufficient)';
+                label.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-sky-200 text-sky-950';
+            }
+            updateMealAnalysis();
+        }
+
+        // 实时计算膳食纤维与水分组合状态
+        function evaluateMealScenario() {
+            const foods = egestionState.eatenFoods;
+            const total = foods.length;
+            const fibreCount = foods.filter(f => f.category === 'fibre').length;
+            const fibreRatio = total > 0 ? fibreCount / total : 0;
+
+            // 情境 A：摄取足够膳食纤维（至少1份高纤维且高纤维占比 >= 40%，并且不是严重缺水）
+            if (fibreCount >= 1 && fibreRatio >= 0.4 && egestionState.waterLevel >= 2) {
+                return 'healthy';
+            }
+            return 'constipated';
+        }
+
+        function updateMealAnalysis() {
+            const banner = document.getElementById('meal-analysis-banner');
+            const total = egestionState.eatenFoods.length;
+            if (total === 0) {
+                banner.className = 'text-xs bg-slate-100 text-slate-600 rounded-xl px-3 py-2 font-bold';
+                banner.textContent = '📊 饮食分析：等待喂食食物以预测粪便形成状态。';
+                return;
+            }
+            const fibreCount = egestionState.eatenFoods.filter(f => f.category === 'fibre').length;
+            const lowCount = total - fibreCount;
+            const scenario = evaluateMealScenario();
+
+            if (scenario === 'healthy') {
+                banner.className = 'text-xs bg-emerald-100/90 text-emerald-950 border border-emerald-300 rounded-xl px-3 py-2 font-bold';
+                banner.textContent = `📊 饮食分析：高纤维食物 ${fibreCount} 份 + 低纤维 ${lowCount} 份，水分适中/充足 ➔ 预计形成柔软成形的正常粪便。`;
+            } else {
+                banner.className = 'text-xs bg-amber-100/90 text-amber-950 border border-amber-300 rounded-xl px-3 py-2 font-bold';
+                banner.textContent = `📊 饮食分析：高纤维食物 ${fibreCount} 份 + 低纤维 ${lowCount} 份（膳食纤维或水分偏少）➔ 预计形成较干燥、颗粒状的硬粪便。`;
+            }
+        }
+
+        // 高亮指定消化器官并更新左侧知识面板
+        function setActiveDigestionStage(stageNum) {
+            egestionState.currentStage = stageNum;
+
+            // 更新顶部步骤条高亮
+            document.querySelectorAll('.eg-step').forEach(el => {
+                const st = parseInt(el.dataset.stage, 10);
+                if (st === stageNum) {
+                    el.className = 'eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-orange-500 text-white shadow scale-105 transition';
+                } else if (st < stageNum) {
+                    el.className = 'eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-emerald-100 text-emerald-800 transition';
+                } else {
+                    el.className = 'eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition';
+                }
+            });
+
+            // 清除旧器官高亮
+            ['mouth-closed', 'mouth-open', 'oesophagus-tube', 'stomach-shape', 'small-intestine-shape', 'large-intestine-shape', 'rectum-shape', 'anus-shape'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('organ-highlight');
+            });
+
+            const organShapeMap = {
+                1: ['mouth-open', 'mouth-closed'],
+                2: ['oesophagus-tube'],
+                3: ['stomach-shape'],
+                4: ['small-intestine-shape'],
+                5: ['large-intestine-shape'],
+                6: ['rectum-shape'],
+                7: ['anus-shape']
+            };
+            (organShapeMap[stageNum] || []).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('organ-highlight');
+            });
+
+            // 更新左侧知识面板
+            const info = DIGESTION_STAGES_INFO[stageNum];
+            if (info) {
+                document.getElementById('eg-stage-badge').textContent = `第 ${stageNum} / 7 阶段`;
+                document.getElementById('eg-organ-cn').textContent = info.organCn;
+                document.getElementById('eg-organ-en-bm').textContent = info.organEnBm;
+                document.getElementById('eg-process-name').textContent = info.process;
+                document.getElementById('eg-science-desc').textContent = info.desc;
+                document.getElementById('eg-food-change').textContent = info.change;
+                document.getElementById('eg-guide-text').textContent = info.guide;
+            }
+        }
+
+        // 启动 1 -> 6 阶段完整动态动画
+        function startDigestionSimulation() {
+            if (egestionState.eatenFoods.length === 0 || egestionState.isRunning) return;
+            sfx.init();
+            sfx.playPop();
+
+            egestionState.isRunning = true;
+            egestionState.isPaused = false;
+            egestionState.scenario = evaluateMealScenario();
+            egestionState.defecateClicksNeeded = egestionState.scenario === 'healthy' ? 1 : 4;
+            egestionState.defecateClicksDone = 0;
+
+            document.getElementById('btn-start-digestion').classList.add('hidden');
+            document.getElementById('btn-pause-digestion').classList.remove('hidden');
+            document.getElementById('btn-defecate').classList.add('hidden');
+            document.getElementById('eg-summary-card').classList.add('hidden');
+
+            const animLayer = document.getElementById('digestion-anim-layer');
+            const magLayer = document.getElementById('magnifier-anim-layer');
+            const peristalsisRing = document.getElementById('peristalsis-ring');
+            const stomachShape = document.getElementById('stomach-shape');
+
+            let stageStartTime = performance.now();
+            let currentStage = 1;
+            setActiveDigestionStage(1);
+
+            // 各阶段持续时长（毫秒）
+            const stageDurations = {
+                1: 2400, // 口腔咀嚼吞咽
+                2: 2600, // 食道蠕动
+                3: 2600, // 胃部搅拌
+                4: 3200, // 小肠营养吸收
+                5: 3400, // 大肠水分吸收
+                6: 1200  // 进入直肠等待排便
+            };
+
+            let lastChewTick = 0;
+            let lastDropTick = 0;
+
+            function stepLoop(now) {
+                if (!egestionState.isRunning) return;
+                if (egestionState.isPaused) {
+                    stageStartTime = now - (egestionState.pausedElapsed || 0);
+                    egestionState.rafId = requestAnimationFrame(stepLoop);
+                    return;
+                }
+
+                const elapsed = now - stageStartTime;
+                egestionState.pausedElapsed = elapsed;
+                const dur = stageDurations[currentStage];
+                const t = Math.min(1, elapsed / dur);
+
+                // 清空每帧粒子层
+                animLayer.innerHTML = '';
+                magLayer.innerHTML = '';
+
+                if (currentStage === 1) {
+                    // 第一阶段：口腔张合咀嚼，食物碎块变小后吞咽
+                    const isChewOpen = Math.floor(elapsed / 220) % 2 === 0 && t < 0.78;
+                    setMouthOpen(isChewOpen);
+                    if (now - lastChewTick > 440 && t < 0.75) {
+                        sfx.playChew();
+                        lastChewTick = now;
+                    }
+                    const swallowY = t < 0.78 ? 89 : 89 + ((t - 0.78) / 0.22) * 12;
+                    const scale = 1 - t * 0.45;
+                    egestionState.eatenFoods.slice(0, 4).forEach((f, i) => {
+                        const offsetX = (i - 1.5) * 4 * (1 - t);
+                        animLayer.innerHTML += `<circle cx="${145 + offsetX}" cy="${swallowY}" r="${5.5 * scale}" fill="${f.color}"/>`;
+                    });
+                } else if (currentStage === 2) {
+                    // 第二阶段：食道波浪式蠕动推送食团（y: 100 -> 174）
+                    setMouthOpen(false);
+                    const y = 100 + t * 74;
+                    peristalsisRing.setAttribute('opacity', '0.9');
+                    peristalsisRing.setAttribute('cy', y - 5);
+                    peristalsisRing.setAttribute('rx', 7 + Math.sin(t * Math.PI * 6) * 2.5);
+                    animLayer.innerHTML += `<ellipse cx="145" cy="${y}" rx="5" ry="7" fill="#f97316" stroke="#9a3412" stroke-width="1.2"/>`;
+                } else if (currentStage === 3) {
+                    // 第三阶段：胃部轻微收缩与搅拌混合物
+                    peristalsisRing.setAttribute('opacity', '0');
+                    const squeeze = 1 + Math.sin(t * Math.PI * 8) * 0.06;
+                    stomachShape.style.transformOrigin = '152px 202px';
+                    stomachShape.style.transform = `scale(${squeeze}, ${2 - squeeze})`;
+
+                    for (let p = 0; p < 7; p++) {
+                        const angle = t * Math.PI * 6 + p * 0.9;
+                        const rx = 152 + Math.cos(angle) * 10;
+                        const ry = 202 + Math.sin(angle) * 11;
+                        const rSize = 4.2 - t * 1.8;
+                        animLayer.innerHTML += `<circle cx="${rx}" cy="${ry}" r="${rSize}" fill="${t > 0.5 ? '#eab308' : '#ea580c'}"/>`;
+                    }
+                } else if (currentStage === 4) {
+                    // 第四阶段：小肠营养吸收（彩色营养粒子穿过小肠壁进入血液，未消化残渣继续前进）
+                    stomachShape.style.transform = 'scale(1)';
+                    const pathPoints = [
+                        [142, 228], [154, 240], [132, 248], [154, 264], [132, 280], [152, 296], [120, 310]
+                    ];
+                    const idxFloat = t * (pathPoints.length - 1);
+                    const idx0 = Math.floor(idxFloat);
+                    const idx1 = Math.min(pathPoints.length - 1, idx0 + 1);
+                    const frac = idxFloat - idx0;
+                    const cx = pathPoints[idx0][0] + (pathPoints[idx1][0] - pathPoints[idx0][0]) * frac;
+                    const cy = pathPoints[idx0][1] + (pathPoints[idx1][1] - pathPoints[idx0][1]) * frac;
+
+                    // 未消化食物残渣（深琥珀色）
+                    animLayer.innerHTML += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#92400e"/>`;
+
+                    // 彩色营养物质粒子（红/绿/蓝光点向外扩散吸收进血液）
+                    const nutColors = ['#ef4444', '#10b981', '#3b82f6', '#a855f7'];
+                    for (let n = 0; n < 4; n++) {
+                        const phase = (t * 3 + n * 0.25) % 1;
+                        const ang = n * (Math.PI / 2) + 0.4;
+                        const nx = cx + Math.cos(ang) * (6 + phase * 16);
+                        const ny = cy + Math.sin(ang) * (6 + phase * 14);
+                        animLayer.innerHTML += `<circle cx="${nx}" cy="${ny}" r="${3.2 * (1 - phase * 0.5)}" fill="${nutColors[n]}" opacity="${1 - phase}"/>`;
+                    }
+                } else if (currentStage === 5) {
+                    // 第五阶段：大肠吸收水分（蓝色水滴离开残渣，逐渐形成粪便）
+                    if (now - lastDropTick > 650) {
+                        sfx.playWaterDrop();
+                        lastDropTick = now;
+                    }
+                    // 大肠路径点
+                    const colonPts = [
+                        [114, 310], [114, 240], [146, 234], [178, 240], [178, 312], [148, 322]
+                    ];
+                    const idxF = t * (colonPts.length - 1);
+                    const i0 = Math.floor(idxF);
+                    const i1 = Math.min(colonPts.length - 1, i0 + 1);
+                    const fr = idxF - i0;
+                    const bx = colonPts[i0][0] + (colonPts[i1][0] - colonPts[i0][0]) * fr;
+                    const by = colonPts[i0][1] + (colonPts[i1][1] - colonPts[i0][1]) * fr;
+
+                    // 主图粪便逐渐变深成形
+                    const stoolColor = egestionState.scenario === 'healthy' ? '#92400e' : '#57534e';
+                    animLayer.innerHTML += `<circle cx="${bx}" cy="${by}" r="6.5" fill="${stoolColor}"/>`;
+                    // 主图蓝色水滴被吸收
+                    const dropPhase = (t * 4) % 1;
+                    animLayer.innerHTML += `<circle cx="${bx}" cy="${by - 8 - dropPhase * 12}" r="3.5" fill="#0ea5e9" opacity="${1 - dropPhase}"/>`;
+
+                    // 圆形放大镜特写内同步展示水滴被吸收与粪便成形
+                    const magX = 240 + t * 56;
+                    const magY = t < 0.7 ? 268 : 268 + ((t - 0.7) / 0.3) * 44;
+                    if (egestionState.scenario === 'healthy') {
+                        magLayer.innerHTML += `<rect x="${magX - 14}" y="${magY - 6}" width="26" height="12" rx="6" fill="#92400e"/>`;
+                    } else {
+                        // 干硬小颗粒
+                        magLayer.innerHTML += `
+                            <circle cx="${magX - 9}" cy="${magY - 2}" r="4.5" fill="#57534e"/>
+                            <circle cx="${magX}" cy="${magY + 2}" r="4.5" fill="#44403c"/>
+                            <circle cx="${magX + 9}" cy="${magY - 1}" r="4.5" fill="#57534e"/>
+                        `;
+                    }
+                    // 放大镜内向上吸收的蓝色水滴
+                    for (let d = 0; d < 3; d++) {
+                        const dp = (t * 3.5 + d * 0.33) % 1;
+                        const dx = magX - 8 + d * 8;
+                        const dy = magY - 10 - dp * 18;
+                        magLayer.innerHTML += `<path d="M${dx} ${dy - 4} Q${dx + 3.5} ${dy + 2} ${dx} ${dy + 5} Q${dx - 3.5} ${dy + 2} ${dx} ${dy - 4} Z" fill="#0284c7" opacity="${1 - dp}"/>`;
+                    }
+                } else if (currentStage === 6) {
+                    // 第六阶段：粪便储存在直肠，停止移动并等待学生点击【开始排便 DEFECATE】
+                    renderFaecesInRectum(0);
+                }
+
+                if (t < 1) {
+                    egestionState.rafId = requestAnimationFrame(stepLoop);
+                } else {
+                    if (currentStage < 6) {
+                        currentStage++;
+                        stageStartTime = performance.now();
+                        setActiveDigestionStage(currentStage);
+                        egestionState.rafId = requestAnimationFrame(stepLoop);
+                    } else {
+                        // 到达第6阶段终点，停在直肠并展示【开始排便 DEFECATE】按钮
+                        egestionState.isRunning = false;
+                        document.getElementById('btn-pause-digestion').classList.add('hidden');
+                        const defBtn = document.getElementById('btn-defecate');
+                        defBtn.classList.remove('hidden');
+
+                        if (egestionState.scenario === 'healthy') {
+                            document.getElementById('defecate-subtext').textContent = '粪便柔软成形，点击 1 次即可顺利排便！';
+                        } else {
+                            document.getElementById('defecate-subtext').textContent = '粪便较干硬呈颗粒状，需要连续点击多次用力排便！';
+                            document.getElementById('face-eyes-normal').classList.add('hidden');
+                            document.getElementById('face-eyes-strain').classList.remove('hidden');
+                        }
+                    }
+                }
+            }
+
+            egestionState.rafId = requestAnimationFrame(stepLoop);
+        }
+
+        function toggleDigestionPause() {
+            if (!egestionState.isRunning) return;
+            egestionState.isPaused = !egestionState.isPaused;
+            document.getElementById('pause-dig-icon').textContent = egestionState.isPaused ? '▶️' : '⏸️';
+            document.getElementById('pause-dig-text').textContent = egestionState.isPaused ? '继续消化动画' : '暂停观察当前阶段';
+        }
+
+        // 在直肠和放大镜中渲染当前状态的粪便
+        function renderFaecesInRectum(expelledCount = 0) {
+            const animLayer = document.getElementById('digestion-anim-layer');
+            const magLayer = document.getElementById('magnifier-anim-layer');
+            animLayer.innerHTML = '';
+            magLayer.innerHTML = '';
+
+            if (egestionState.scenario === 'healthy') {
+                if (expelledCount === 0) {
+                    animLayer.innerHTML = `<rect x="141" y="328" width="10" height="22" rx="5" fill="#92400e"/>`;
+                    magLayer.innerHTML = `<rect x="265" y="315" width="14" height="26" rx="7" fill="#92400e"/>`;
+                }
+            } else {
+                // 颗粒状硬便（共4粒）
+                const totalPellets = 4;
+                const remaining = Math.max(0, totalPellets - expelledCount);
+                for (let i = 0; i < remaining; i++) {
+                    const py = 348 - i * 6.5;
+                    animLayer.innerHTML += `<circle cx="146" cy="${py}" r="4.2" fill="#57534e"/>`;
+                    magLayer.innerHTML += `<circle cx="272" cy="${340 - i * 9}" r="6" fill="#57534e"/>`;
+                }
+            }
+        }
+
+        // 第7阶段：学生手动点击【开始排便 DEFECATE】按钮触发
+        function handleDefecateClick() {
+            if (egestionState.defecateCompleted) return;
+            sfx.init();
+            setActiveDigestionStage(7);
+
+            egestionState.defecateClicksDone++;
+            const needed = egestionState.defecateClicksNeeded;
+            const done = egestionState.defecateClicksDone;
+
+            if (egestionState.scenario === 'healthy') {
+                // 情境 A：一次点击顺利排出
+                sfx.playDefecateSuccess();
+                animateFaecesExpulsion(true, () => {
+                    finishEgestionSimulation();
+                });
+            } else {
+                // 情境 B：需连续点击 4 次逐粒排出
+                if (done < needed) {
+                    sfx.playEffort();
+                    renderFaecesInRectum(done);
+                    animateSinglePelletDrop();
+                    const left = needed - done;
+                    document.getElementById('defecate-subtext').textContent = `好干硬！已排出 ${done}/${needed} 粒，请再点击 ${left} 次！`;
+                    document.getElementById('eg-guide-text').textContent = `粪便较干硬，排便比较困难！请继续点击【开始排便 DEFECATE】（还差 ${left} 次）`;
+                } else {
+                    sfx.playDefecateSuccess();
+                    renderFaecesInRectum(needed);
+                    animateSinglePelletDrop(() => {
+                        finishEgestionSimulation();
+                    });
+                }
+            }
+        }
+
+        function animateFaecesExpulsion(isHealthy, onComplete) {
+            const animLayer = document.getElementById('digestion-anim-layer');
+            const magLayer = document.getElementById('magnifier-anim-layer');
+            let start = performance.now();
+            function frame(now) {
+                const t = Math.min(1, (now - start) / 900);
+                const y = 335 + t * 52;
+                const opacity = t < 0.75 ? 1 : 1 - ((t - 0.75) / 0.25);
+                animLayer.innerHTML = `<rect x="141" y="${y}" width="10" height="22" rx="5" fill="#92400e" opacity="${opacity}"/>`;
+                magLayer.innerHTML = `<rect x="265" y="${320 + t * 35}" width="14" height="24" rx="7" fill="#92400e" opacity="${opacity}"/>`;
+                if (t < 1) {
+                    requestAnimationFrame(frame);
+                } else {
+                    animLayer.innerHTML = '';
+                    magLayer.innerHTML = '';
+                    if (onComplete) onComplete();
+                }
+            }
+            requestAnimationFrame(frame);
+        }
+
+        function animateSinglePelletDrop(onComplete) {
+            const magLayer = document.getElementById('magnifier-anim-layer');
+            let start = performance.now();
+            function frame(now) {
+                const t = Math.min(1, (now - start) / 420);
+                const y = 342 + t * 24;
+                const opacity = 1 - t;
+                magLayer.innerHTML += `<circle cx="272" cy="${y}" r="6" fill="#57534e" opacity="${opacity}"/>`;
+                if (t < 1) {
+                    requestAnimationFrame(frame);
+                } else if (onComplete) {
+                    onComplete();
+                }
+            }
+            requestAnimationFrame(frame);
+        }
+
+        function finishEgestionSimulation() {
+            egestionState.defecateCompleted = true;
+            appState.completed.egestion = true;
+            updateProgressUI();
+
+            // 恢复轻松开心表情
+            document.getElementById('face-eyes-strain').classList.add('hidden');
+            document.getElementById('face-eyes-normal').classList.remove('hidden');
+
+            const defBtn = document.getElementById('btn-defecate');
+            defBtn.classList.remove('btn-defecate-ready');
+            defBtn.className = 'w-full py-3 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-base shadow flex items-center justify-center gap-2';
+            defBtn.innerHTML = '<span>🎉 排遗过程已完成！</span>';
+
+            const summaryCard = document.getElementById('eg-summary-card');
+            const feedbackEl = document.getElementById('eg-scenario-feedback');
+            summaryCard.classList.remove('hidden');
+
+            if (egestionState.scenario === 'healthy') {
+                feedbackEl.className = 'text-xs sm:text-sm text-emerald-800 font-bold mb-2';
+                feedbackEl.textContent = '✨ 情境 A（摄取足够膳食纤维与水分）：粪便柔软成形，顺利排出！膳食纤维有助于增加粪便的体积，并促进规律的排便；摄取足够的水分也有助于维持正常的排便功能。';
+            } else {
+                feedbackEl.className = 'text-xs sm:text-sm text-amber-900 font-bold mb-2';
+                feedbackEl.textContent = '⚠️ 情境 B（缺乏膳食纤维或水分不足）：粪便变得较干燥坚硬、呈颗粒状，使排便更困难。科学提示：肉类等动物性食物本身几乎不含膳食纤维，膳食纤维主要来自植物性食物；长期缺乏足够的膳食纤维可能增加便秘的风险。';
+            }
+
+            document.getElementById('eg-guide-text').textContent = '太棒了！你已完成排遗模拟器，可阅读左侧科学总结，或点击右上角“重置实验”尝试不同食物组合！';
+            showToast('恭喜完成排遗模拟器！', '🎉');
+        }
+
+        function resetEgestionSimulator() {
+            if (egestionState.rafId) cancelAnimationFrame(egestionState.rafId);
+            egestionState.eatenFoods = [];
+            egestionState.isRunning = false;
+            egestionState.isPaused = false;
+            egestionState.currentStage = 0;
+            egestionState.defecateClicksDone = 0;
+            egestionState.defecateCompleted = false;
+
+            setMouthOpen(false);
+            document.getElementById('face-eyes-strain').classList.add('hidden');
+            document.getElementById('face-eyes-normal').classList.remove('hidden');
+            document.getElementById('peristalsis-ring').setAttribute('opacity', '0');
+            document.getElementById('stomach-shape').style.transform = 'scale(1)';
+            document.getElementById('digestion-anim-layer').innerHTML = '';
+            document.getElementById('magnifier-anim-layer').innerHTML = '';
+
+            document.querySelectorAll('.eg-step').forEach(el => {
+                el.className = 'eg-step flex-1 text-center py-1.5 px-2 rounded-xl bg-slate-100 text-slate-500 transition';
+            });
+            ['mouth-closed', 'mouth-open', 'oesophagus-tube', 'stomach-shape', 'small-intestine-shape', 'large-intestine-shape', 'rectum-shape', 'anus-shape'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('organ-highlight');
+            });
+
+            document.getElementById('eg-stage-badge').textContent = '准备阶段 · Ready';
+            document.getElementById('eg-organ-cn').textContent = '等待喂食食物';
+            document.getElementById('eg-organ-en-bm').textContent = 'Drag food from the right panel into the mouth';
+            document.getElementById('eg-process-name').textContent = '摄食准备 (Ready for Ingestion)';
+            document.getElementById('eg-science-desc').textContent = '请从右侧“食物选择面板”拖动 1 至 6 种食物放进人物的嘴巴里，再点击“开始消化之旅”，观察食物在消化系统中的变化！';
+            document.getElementById('eg-food-change').textContent = '小贴士：试着搭配不同的高纤维蔬果与低纤维肉类，并调节饮水量，看看最终形成的粪便有什么不同！';
+            document.getElementById('eg-guide-text').textContent = '把右侧的食物拖到我的嘴巴里吧！（靠近会自动张嘴哦）';
+
+            document.getElementById('btn-start-digestion').classList.remove('hidden');
+            document.getElementById('btn-pause-digestion').classList.add('hidden');
+            const defBtn = document.getElementById('btn-defecate');
+            defBtn.classList.add('hidden', 'btn-defecate-ready');
+            defBtn.className = 'hidden w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 hover:from-orange-600 hover:to-amber-600 active:scale-95 text-white font-bold text-base sm:text-lg shadow-lg border-2 border-white transition flex flex-col items-center justify-center cursor-pointer btn-defecate-ready';
+            defBtn.innerHTML = '<span>💩 开始排便 DEFECATE</span><span id="defecate-subtext" class="text-xs font-normal text-amber-50">点击按钮将粪便排出体外</span>';
+            document.getElementById('eg-summary-card').classList.add('hidden');
+
+            updateEatenFoodsUI();
+            updateMealAnalysis();
+        }
+
+        /********************************************************************
+         * 4. 模拟器 B：排泄 (EXCRETION SIMULATOR) 互动与微观动画
+         ********************************************************************/
+        const EXCRETORY_DATA = {
+            kidneys: {
+                title: '肾脏 (Kidneys / Buah Pinggang)',
+                waste: '尿液 (Urine / Air Kencing)',
+                caption: '🎬 肾脏过滤血液并形成尿液示意图（输尿管负责输送尿液）',
+                explanation: '肾脏负责过滤血液，将身体产生的部分废物及多余水分从血液中分离出来，形成尿液。形成的尿液随后经由输尿管流入膀胱储存，再排出体外。',
+                tip: '💡 科学提示：肾脏（Kidneys）才是负责过滤血液及形成尿液的排泄器官，输尿管（Ureter）则是输送尿液的通道。少吃高盐分食物能减轻肾脏负担！'
+            },
+            skin: {
+                title: '皮肤 (Skin / Kulit)',
+                waste: '汗液 (Sweat / Peluh)',
+                caption: '🎬 皮肤局部剖面放大示意图（表皮 · 汗毛 · 汗孔 · 汗腺）',
+                explanation: '皮肤通过汗腺分泌汗液。汗液主要含有水分、矿物盐，以及少量尿素。汗液沿着汗管上升，通过皮肤表面的汗孔排出体外。',
+                tip: '⚡ 科学充电站（KSSR 课本第29页）：天气炎热或运动后满头大汗时，排汗除了有排泄作用外，还能帮助我们散热，调节体温！'
+            },
+            lungs: {
+                title: '肺 (Lungs / Peparu)',
+                waste: '二氧化碳及水蒸气 (Carbon Dioxide & Water Vapour / Karbon Dioksida & Wap Air)',
+                caption: '🎬 肺部呼吸与呼气排出二氧化碳及水蒸气示意图',
+                explanation: '肺通过呼气将身体新陈代谢产生的二氧化碳和水蒸气排出体外。吸气时肺部扩张，呼气时肺部收缩，把废气经呼吸道排出。',
+                tip: '🚭 护肺小贴士：远离香烟和空气污染，能保护我们的肺不受损害，使肺维持良好的排泄功能！'
+            }
+        };
+
+        const HABIT_TIPS = {
+            water: '💧 多喝水：每天喝足够的水，能帮助肾脏顺畅形成尿液排出废物，也能保持粪便湿润，预防便秘！',
+            veggie: '🥬 多吃蔬果：蔬菜和水果富含膳食纤维，能增加粪便体积并促进大肠蠕动，帮助规律排遗！',
+            exercise: '🏃 适量运动：经常运动能促进血液循环与排汗，也能加快肠道蠕动，帮助排遗和排泄！',
+            lowsalt: '🧂 少吃高盐分食物：少吃薯片、腌制食品等高盐分食物，能减轻肾脏的过滤负担，维持肾脏健康！',
+            nosmoke: '🚭 远离香烟：香烟含有有害物质会损害肺部，远离香烟才能让肺保持良好的呼气排泄功能！'
+        };
+
+        const excretionState = {
+            selectedOrgan: null,
+            explored: new Set(),
+            rafId: null
+        };
+
+        function showHabitTip(key) {
+            sfx.playPop();
+            document.getElementById('habit-tip-box').textContent = HABIT_TIPS[key];
+        }
+
+        function stopExcretionAnimation() {
+            if (excretionState.rafId) {
+                cancelAnimationFrame(excretionState.rafId);
+                excretionState.rafId = null;
+            }
+        }
+
+        function selectExcretoryOrgan(organKey) {
+            sfx.init();
+            excretionState.selectedOrgan = organKey;
+            excretionState.explored.add(organKey);
+
+            // 更新探索计数与进度
+            const count = excretionState.explored.size;
+            document.getElementById('ex-explored-count').textContent = `已探索 ${count}/3`;
+            if (count === 3 && !appState.completed.excretion) {
+                appState.completed.excretion = true;
+                updateProgressUI();
+                showToast('太棒了！你已探索全部三个排泄器官！', '🌟');
+            }
+
+            // 清除人体高亮与表格高亮
+            ['kidney-left', 'kidney-right', 'skin-body-outline', 'lung-left', 'lung-right'].forEach(id => {
+                document.getElementById(id).classList.remove('excretory-highlight');
+            });
+            ['kidneys', 'skin', 'lungs'].forEach(k => {
+                document.getElementById(`ex-row-${k}`).classList.remove('bg-sky-100');
+                document.getElementById(`btn-ex-${k}`).classList.remove('ring-2', 'ring-sky-500');
+            });
+
+            // 高亮当前选中器官与表格对应行
+            document.getElementById(`ex-row-${organKey}`).classList.add('bg-sky-100');
+            document.getElementById(`btn-ex-${organKey}`).classList.add('ring-2', 'ring-sky-500');
+
+            if (organKey === 'kidneys') {
+                sfx.playWaterDrop();
+                document.getElementById('kidney-left').classList.add('excretory-highlight');
+                document.getElementById('kidney-right').classList.add('excretory-highlight');
+            } else if (organKey === 'skin') {
+                sfx.playWaterDrop();
+                document.getElementById('skin-body-outline').classList.add('excretory-highlight');
+            } else if (organKey === 'lungs') {
+                sfx.playExhale();
+                document.getElementById('lung-left').classList.add('excretory-highlight');
+                document.getElementById('lung-right').classList.add('excretory-highlight');
+            }
+
+            // 更新文字信息
+            const info = EXCRETORY_DATA[organKey];
+            document.getElementById('ex-organ-title').textContent = info.title;
+            document.getElementById('ex-waste-name').textContent = info.waste;
+            document.getElementById('ex-anim-caption').textContent = info.caption;
+            document.getElementById('ex-science-explanation').textContent = info.explanation;
+            document.getElementById('ex-extra-tip').textContent = info.tip;
+
+            // 启动对应生理微观动画
+            startExcretoryDetailAnimation(organKey);
+        }
+
+        function startExcretoryDetailAnimation(organKey) {
+            stopExcretionAnimation();
+            document.getElementById('ex-detail-placeholder').classList.add('hidden');
+            const stage = document.getElementById('ex-detail-stage');
+            const bodyAnim = document.getElementById('excretion-body-anim-layer');
+            const lungsPair = document.getElementById('lungs-pair-group');
+            const startTime = performance.now();
+
+            function loop(now) {
+                const elapsed = (now - startTime) / 1000;
+                bodyAnim.innerHTML = '';
+                lungsPair.style.transform = 'scale(1)';
+
+                if (organKey === 'kidneys') {
+                    // 肾脏过滤血液形成尿液动画
+                    let svgHtml = `
+                        <!-- 肾脏剖面轮廓 -->
+                        <path d="M195 45 C135 45, 130 185, 195 185 C225 185, 228 148, 212 115 C228 82, 225 45, 195 45 Z"
+                              fill="#fed7aa" stroke="#9a3412" stroke-width="3.5"/>
+                        <path d="M192 72 C164 72, 162 158, 192 158 C206 158, 208 135, 200 115 C208 95, 206 72, 192 72 Z"
+                              fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
+                        <!-- 流入血液血管 (含废物与有用物质) -->
+                        <path d="M55 92 L182 92" stroke="#ef4444" stroke-width="14" stroke-linecap="round"/>
+                        <text x="60" y="76" font-size="11" font-weight="bold" fill="#991b1b">血液流入（含废物+有用物质）</text>
+                        <!-- 净化后血液流出 -->
+                        <path d="M182 136 L55 136" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>
+                        <text x="60" y="160" font-size="11" font-weight="bold" fill="#1e40af">净化血液流回身体（保留有用物质）</text>
+                        <!-- 输尿管输送尿液 -->
+                        <path d="M212 118 Q285 125 320 198" fill="none" stroke="#eab308" stroke-width="13" stroke-linecap="round"/>
+                        <text x="275" y="108" font-size="12" font-weight="bold" fill="#854d0e">肾脏过滤形成尿液</text>
+                        <text x="332" y="182" font-size="11.5" font-weight="bold" fill="#a16207">输尿管 (Ureter)</text>
+                        <text x="332" y="198" font-size="11" fill="#713f12">➔ 尿液 (Urine)</text>
+                    `;
+
+                    // 流动的血液粒子（红色=有用物质，黄色=废物/多余水分）
+                    for (let i = 0; i < 4; i++) {
+                        const p = (elapsed * 0.7 + i * 0.25) % 1;
+                        const bx = 62 + p * 115;
+                        svgHtml += `<circle cx="${bx}" cy="89" r="4" fill="#ffffff"/>`;
+                        svgHtml += `<circle cx="${bx}" cy="95" r="3.8" fill="#facc15"/>`;
+                        // 净化血回流
+                        const rx = 175 - p * 115;
+                        svgHtml += `<circle cx="${rx}" cy="136" r="4" fill="#dbeafe"/>`;
+                        // 过滤出的尿液液滴沿输尿管流下
+                        const ux = 215 + p * 102;
+                        const uy = 119 + p * p * 76;
+                        svgHtml += `<circle cx="${ux}" cy="${uy}" r="4.5" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>`;
+                    }
+                    stage.innerHTML = svgHtml;
+
+                } else if (organKey === 'skin') {
+                    // 皮肤微观剖面放大图（参考 KSSR 课本第29页：表皮、汗毛、汗孔、汗腺、汗）
+                    let svgHtml = `
+                        <!-- 表皮与真皮层 -->
+                        <rect x="70" y="75" width="310" height="24" rx="6" fill="#fed7aa" stroke="#d97706" stroke-width="2"/>
+                        <rect x="70" y="99" width="310" height="105" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+                        <!-- 汗毛 -->
+                        <path d="M135 82 Q128 45 115 32" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M315 82 Q322 45 335 32" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                        <!-- 汗腺与汗管 -->
+                        <path d="M225 172 C210 172, 210 192, 225 192 C240 192, 240 172, 225 172 M225 172 L225 75"
+                              fill="none" stroke="#0284c7" stroke-width="5.5" stroke-linecap="round"/>
+                        <!-- 汗孔 -->
+                        <ellipse cx="225" cy="75" rx="7" ry="3" fill="#0369a1"/>
+                        <!-- 课本中文科学标注 -->
+                        <g font-size="12" font-weight="bold" fill="#1e293b">
+                            <text x="95" y="28">汗毛</text>
+                            <text x="345" y="72">表皮</text>
+                            <line x1="325" y1="78" x2="342" y2="70" stroke="#64748b" stroke-width="1.2"/>
+                            <text x="150" y="65" fill="#0369a1">汗孔</text>
+                            <line x1="178" y1="63" x2="216" y2="74" stroke="#0284c7" stroke-width="1.2"/>
+                            <text x="262" y="186" fill="#0369a1">汗腺 (Sweat Gland)</text>
+                            <line x1="238" y1="183" x2="259" y2="183" stroke="#0284c7" stroke-width="1.2"/>
+                            <text x="255" y="45" fill="#0284c7">💧 汗液 (Sweat)</text>
+                        </g>
+                    `;
+
+                    // 汗液沿汗管上升并在皮肤表面形成汗珠
+                    for (let i = 0; i < 3; i++) {
+                        const p = (elapsed * 0.65 + i * 0.33) % 1;
+                        const sy = 172 - p * 98;
+                        svgHtml += `<circle cx="225" cy="${sy}" r="3.5" fill="#38bdf8"/>`;
+                    }
+                    const dropGrow = (elapsed * 0.9) % 1;
+                    svgHtml += `
+                        <path d="M225 ${64 - dropGrow * 14} Q231 ${72 - dropGrow * 14} 225 ${76 - dropGrow * 14} Q219 ${72 - dropGrow * 14} 225 ${64 - dropGrow * 14} Z"
+                              fill="#0ea5e9" opacity="${1 - dropGrow * 0.4}"/>
+                    `;
+                    stage.innerHTML = svgHtml;
+
+                    // 人体皮肤同步冒出小汗珠
+                    const bp = (elapsed * 0.8) % 1;
+                    bodyAnim.innerHTML = `
+                        <circle cx="88" cy="${165 + bp * 12}" r="3.5" fill="#0ea5e9" opacity="${1 - bp}"/>
+                        <circle cx="232" cy="${165 + bp * 12}" r="3.5" fill="#0ea5e9" opacity="${1 - bp}"/>
+                    `;
+
+                } else if (organKey === 'lungs') {
+                    // 肺部呼吸（吸气扩张、呼气收缩并排出二氧化碳及水蒸气粒子）
+                    const cycle = elapsed % 3.2;
+                    const isInhale = cycle < 1.5;
+                    const phaseT = isInhale ? cycle / 1.5 : (cycle - 1.5) / 1.7;
+                    const scale = isInhale ? (0.94 + phaseT * 0.14) : (1.08 - phaseT * 0.14);
+
+                    // 左侧人体模型肺部同步呼吸扩张收缩
+                    lungsPair.style.transform = `scale(${scale})`;
+
+                    let svgHtml = `
+                        <!-- 气管与支气管 -->
+                        <path d="M185 38 L185 95" stroke="#94a3b8" stroke-width="14" stroke-linecap="round"/>
+                        <path d="M185 92 L155 115 M185 92 L215 115" stroke="#94a3b8" stroke-width="9" stroke-linecap="round"/>
+                        <!-- 左右肺动态缩放 -->
+                        <g style="transform-origin: 185px 135px; transform: scale(${scale});">
+                            <path d="M174 84 C122 84, 102 138, 114 184 C124 205, 168 196, 174 172 Z"
+                                  fill="#fda4af" stroke="#e11d48" stroke-width="3"/>
+                            <path d="M196 84 C248 84, 268 138, 256 184 C246 205, 202 196, 196 172 Z"
+                                  fill="#fda4af" stroke="#e11d48" stroke-width="3"/>
+                        </g>
+                        <!-- 状态文字 -->
+                        <rect x="285" y="34" width="150" height="32" rx="16" fill="${isInhale ? '#dcfce7' : '#e0f2fe'}" stroke="${isInhale ? '#16a34a' : '#0284c7'}" stroke-width="2"/>
+                        <text x="360" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="${isInhale ? '#166534' : '#075985'}">
+                            ${isInhale ? '🌬️ 吸气：肺部扩张' : '💨 呼气：肺部收缩排出废气'}
+                        </text>
+                        <!-- 图例 -->
+                        <g font-size="11.5" font-weight="bold">
+                            <circle cx="298" cy="105" r="5" fill="#6366f1"/>
+                            <text x="310" y="109" fill="#312e81">二氧化碳 (Carbon Dioxide)</text>
+                            <circle cx="298" cy="130" r="5" fill="#38bdf8"/>
+                            <text x="310" y="134" fill="#0c4a6e">水蒸气 (Water Vapour)</text>
+                        </g>
+                    `;
+
+                    if (!isInhale) {
+                        // 呼气时从双肺经气管向上排出二氧化碳(紫蓝)与水蒸气(浅蓝)粒子
+                        for (let p = 0; p < 5; p++) {
+                            const pt = (phaseT + p * 0.18) % 1;
+                            const py = 125 - pt * 105;
+                            const px1 = 181 + Math.sin(pt * 8 + p) * 4;
+                            const px2 = 189 - Math.sin(pt * 8 + p) * 4;
+                            svgHtml += `<circle cx="${px1}" cy="${py}" r="4.5" fill="#6366f1" opacity="${1 - pt * 0.6}"/>`;
+                            svgHtml += `<circle cx="${px2}" cy="${py - 5}" r="4" fill="#38bdf8" opacity="${1 - pt * 0.6}"/>`;
+                        }
+                        // 人体模型嘴巴也呼出废气粒子
+                        bodyAnim.innerHTML = `
+                            <circle cx="${160 + phaseT * 22}" cy="${74 - phaseT * 10}" r="4" fill="#6366f1" opacity="${1 - phaseT}"/>
+                            <circle cx="${164 + phaseT * 26}" cy="${70 - phaseT * 16}" r="3.5" fill="#38bdf8" opacity="${1 - phaseT}"/>
+                        `;
+                    }
+                    stage.innerHTML = svgHtml;
+                }
+
+                excretionState.rafId = requestAnimationFrame(loop);
+            }
+
+            excretionState.rafId = requestAnimationFrame(loop);
+        }
+
+        function resetExcretionSimulator() {
+            stopExcretionAnimation();
+            excretionState.selectedOrgan = null;
+            excretionState.explored.clear();
+            document.getElementById('ex-explored-count').textContent = '已探索 0/3';
+            ['kidney-left', 'kidney-right', 'skin-body-outline', 'lung-left', 'lung-right'].forEach(id => {
+                document.getElementById(id).classList.remove('excretory-highlight');
+            });
+            ['kidneys', 'skin', 'lungs'].forEach(k => {
+                document.getElementById(`ex-row-${k}`).classList.remove('bg-sky-100');
+                document.getElementById(`btn-ex-${k}`).classList.remove('ring-2', 'ring-sky-500');
+            });
+            document.getElementById('lungs-pair-group').style.transform = 'scale(1)';
+            document.getElementById('excretion-body-anim-layer').innerHTML = '';
+            document.getElementById('ex-detail-stage').innerHTML = '';
+            document.getElementById('ex-detail-placeholder').classList.remove('hidden');
+
+            document.getElementById('ex-organ-title').textContent = '请点击左侧人体器官开始探索';
+            document.getElementById('ex-waste-name').textContent = '——';
+            document.getElementById('ex-anim-caption').textContent = '🎬 器官排泄过程动态示意图';
+            document.getElementById('ex-science-explanation').textContent = '排泄（Excretion / Perkumuhan）是身体将新陈代谢过程中产生的废物排出体外的过程。点击任意排泄器官查看详细机制！';
+            document.getElementById('ex-extra-tip').textContent = '💡 重要概念区分：排泄的主要目的是清除身体新陈代谢产生的废物（尿液、汗液、二氧化碳及水蒸气），而不是排出无法消化的食物残渣（那是“排遗”）。';
+        }
+
+        /********************************************************************
+         * 5. 互动测验 (KNOWLEDGE CHECK QUIZ — 8 道 KSSR 四年级题目)
+         ********************************************************************/
+        const QUIZ_QUESTIONS = [
+            {
+                q: '1. 什么是排遗（Egestion / Penyahtinjaan）？',
+                options: [
+                    '身体将无法被消化或吸收的食物残渣，以粪便的形式通过肛门排出体外的过程',
+                    '身体通过呼吸、排汗和排尿把新陈代谢产生的废物排出体外的过程',
+                    '牙齿把大块食物咬碎并与唾液混合的过程',
+                    '小肠把营养物质吸收进入血液的过程'
+                ],
+                correct: 0,
+                explain: '排遗（Egestion）是食物消化过程的最后一步，将未被消化和吸收的食物残渣形成粪便，通过肛门排出体外。'
+            },
+            {
+                q: '2. 什么是排泄（Excretion / Perkumuhan）？',
+                options: [
+                    '把无法消化的食物残渣通过肛门排出体外',
+                    '身体将新陈代谢过程中产生的废物（如尿液、汗液、二氧化碳和水蒸气）排出体外的过程',
+                    '胃通过肌肉收缩把食物与胃液混合',
+                    '大肠吸收食物残渣中的多余水分'
+                ],
+                correct: 1,
+                explain: '排泄（Excretion）是把体内新陈代谢产生的废物排出体外的过程，包括排尿、排汗和呼气。'
+            },
+            {
+                q: '3. 哪个消化器官负责吸收大部分消化后的营养物质进入血液？',
+                options: [
+                    '食道（Oesophagus / Esofagus）',
+                    '胃（Stomach / Perut）',
+                    '小肠（Small Intestine / Usus Kecil）',
+                    '大肠（Large Intestine / Usus Besar）'
+                ],
+                correct: 2,
+                explain: '小肠（Small Intestine）是营养吸收的主要场所，消化后的营养物质会穿过小肠壁进入血液输送到全身。'
+            },
+            {
+                q: '4. 哪个器官负责吸收未消化食物残渣中的部分水分，使剩余物质逐渐形成粪便？',
+                options: [
+                    '口腔（Mouth / Mulut）',
+                    '大肠（Large Intestine / Usus Besar）',
+                    '肾脏（Kidneys / Buah Pinggang）',
+                    '肺（Lungs / Peparu）'
+                ],
+                correct: 1,
+                explain: '未消化的食物残渣进入大肠（Large Intestine）后，大部分水分被大肠吸收，剩余残渣逐渐形成粪便。'
+            },
+            {
+                q: '5. 哪个排泄器官负责过滤血液，将废物和多余水分分离出来形成尿液？',
+                options: [
+                    '肾脏（Kidneys / Buah Pinggang）',
+                    '皮肤（Skin / Kulit）',
+                    '肺（Lungs / Peparu）',
+                    '直肠（Rectum / Rektum）'
+                ],
+                correct: 0,
+                explain: '肾脏（Kidneys）负责过滤血液，把废物和多余水分分离出来形成尿液（Urine）。'
+            },
+            {
+                q: '6. 哪个排泄器官通过汗腺分泌并排出汗液（Sweat / Peluh）？',
+                options: [
+                    '肺（Lungs / Peparu）',
+                    '胃（Stomach / Perut）',
+                    '皮肤（Skin / Kulit）',
+                    '肾脏（Kidneys / Buah Pinggang）'
+                ],
+                correct: 2,
+                explain: '皮肤（Skin）通过汗腺分泌汗液，经由汗管和汗孔排出体外，同时还能帮助身体散热。'
+            },
+            {
+                q: '7. 哪个排泄器官通过呼气将二氧化碳和水蒸气排出体外？',
+                options: [
+                    '大肠（Large Intestine / Usus Besar）',
+                    '肺（Lungs / Peparu）',
+                    '皮肤（Skin / Kulit）',
+                    '肾脏（Kidneys / Buah Pinggang）'
+                ],
+                correct: 1,
+                explain: '肺（Lungs）在呼气时，将身体新陈代谢产生的二氧化碳和水蒸气（Carbon Dioxide & Water Vapour）排出体外。'
+            },
+            {
+                q: '8. 排遗（Egestion）与排泄（Excretion）有什么不同？',
+                options: [
+                    '排遗排出的是未消化的食物残渣（粪便）；排泄排出的是新陈代谢产生的废物（尿液、汗液、二氧化碳及水蒸气）',
+                    '排遗和排泄是完全相同的生理过程，只是名称不同',
+                    '排遗由肾脏完成；排泄由大肠和肛门完成',
+                    '粪便属于排泄物，而尿液属于排遗物'
+                ],
+                correct: 0,
+                explain: '这是 KSSR 四年级科学的核心考点：排遗排出的是未消化的食物残渣（粪便）；排泄排出的是新陈代谢产生的废物（尿液、汗液、二氧化碳及水蒸气）。'
+            }
+        ];
+
+        const quizState = {
+            currentIndex: 0,
+            score: 0,
+            answered: false
+        };
+
+        function renderQuizQuestion() {
+            const qObj = QUIZ_QUESTIONS[quizState.currentIndex];
+            document.getElementById('quiz-q-num').textContent = quizState.currentIndex + 1;
+            document.getElementById('quiz-score').textContent = quizState.score;
+            document.getElementById('quiz-question-text').textContent = qObj.q;
+
+            const optionsList = document.getElementById('quiz-options-list');
+            optionsList.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            qObj.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-opt-btn w-full text-left p-3.5 sm:p-4 rounded-2xl bg-slate-50 hover:bg-purple-50 border-2 border-slate-200 hover:border-purple-400 font-bold text-sm sm:text-base text-slate-800 transition flex items-start gap-3 cursor-pointer';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-xl bg-purple-100 text-purple-900 flex items-center justify-center shrink-0 text-sm font-bold">${letters[idx]}</span>
+                    <span class="flex-1">${opt}</span>
+                `;
+                btn.onclick = () => selectQuizAnswer(idx, btn);
+                optionsList.appendChild(btn);
+            });
+
+            document.getElementById('quiz-feedback-box').classList.add('hidden');
+            document.getElementById('btn-quiz-next').classList.add('hidden');
+            quizState.answered = false;
+        }
+
+        function selectQuizAnswer(selectedIndex, clickedBtn) {
+            if (quizState.answered) return;
+            quizState.answered = true;
+            sfx.init();
+
+            const qObj = QUIZ_QUESTIONS[quizState.currentIndex];
+            const isCorrect = selectedIndex === qObj.correct;
+            const allBtns = document.querySelectorAll('.quiz-opt-btn');
+
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                b.classList.remove('hover:bg-purple-50', 'hover:border-purple-400', 'cursor-pointer');
+                if (i === qObj.correct) {
+                    b.className = 'quiz-opt-btn w-full text-left p-3.5 sm:p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-500 font-bold text-sm sm:text-base text-emerald-950 flex items-start gap-3';
+                }
+            });
+
+            const fbBox = document.getElementById('quiz-feedback-box');
+            const fbTitle = document.getElementById('quiz-feedback-title');
+            const fbDesc = document.getElementById('quiz-feedback-desc');
+            fbBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                quizState.score++;
+                document.getElementById('quiz-score').textContent = quizState.score;
+                sfx.playQuizCorrect();
+                fbBox.className = 'mt-4 rounded-2xl p-4 border-2 border-emerald-400 bg-emerald-50 text-sm sm:text-base';
+                fbTitle.className = 'font-bold text-base sm:text-lg mb-1 text-emerald-800';
+                fbTitle.textContent = '🎉 回答正确！太棒了！';
+            } else {
+                sfx.playQuizWrong();
+                clickedBtn.className = 'quiz-opt-btn w-full text-left p-3.5 sm:p-4 rounded-2xl bg-rose-100 border-2 border-rose-500 font-bold text-sm sm:text-base text-rose-950 flex items-start gap-3';
+                fbBox.className = 'mt-4 rounded-2xl p-4 border-2 border-rose-300 bg-rose-50 text-sm sm:text-base';
+                fbTitle.className = 'font-bold text-base sm:text-lg mb-1 text-rose-800';
+                fbTitle.textContent = '💡 再想一想，看看科学解析：';
+            }
+            fbDesc.textContent = qObj.explain;
+
+            const nextBtn = document.getElementById('btn-quiz-next');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = quizState.currentIndex < QUIZ_QUESTIONS.length - 1 ? '下一题 ➔' : '查看测验成绩 🏆';
+        }
+
+        function nextQuizQuestion() {
+            sfx.playPop();
+            if (quizState.currentIndex < QUIZ_QUESTIONS.length - 1) {
+                quizState.currentIndex++;
+                renderQuizQuestion();
+            } else {
+                showQuizResults();
+            }
+        }
+
+        function showQuizResults() {
+            appState.completed.quiz = true;
+            updateProgressUI();
+
+            document.getElementById('quiz-active-area').classList.add('hidden');
+            document.getElementById('quiz-result-area').classList.remove('hidden');
+            document.getElementById('quiz-final-score').textContent = quizState.score;
+
+            const commentEl = document.getElementById('quiz-final-comment');
+            const emojiEl = document.getElementById('quiz-result-emoji');
+            if (quizState.score === 8) {
+                emojiEl.textContent = '👑';
+                commentEl.textContent = '满分通关！你是名副其实的 KSSR 四年级科学小博士！';
+            } else if (quizState.score >= 6) {
+                emojiEl.textContent = '🏆';
+                commentEl.textContent = '表现非常优秀！你已经掌握了人体排遗与排泄的核心知识！';
+            } else {
+                emojiEl.textContent = '🌟';
+                commentEl.textContent = '继续加油！你可以回到排遗和排泄模拟器再观察一次，然后重新挑战！';
+            }
+        }
+
+        function resetQuiz() {
+            quizState.currentIndex = 0;
+            quizState.score = 0;
+            quizState.answered = false;
+            document.getElementById('quiz-result-area').classList.add('hidden');
+            document.getElementById('quiz-active-area').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        // 页面加载初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            initFoodPanels();
+            updateMealAnalysis();
+        });
+    </script>
+</body>
+</html>
