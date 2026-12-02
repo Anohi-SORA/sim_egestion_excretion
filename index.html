@@ -453,6 +453,12 @@
     color: #64748b;
     transition: all 0.25s ease;
   }
+  .eg-step.clickable {
+    cursor: pointer;
+  }
+  .eg-step.clickable:hover {
+    filter: brightness(0.96);
+  }
   .eg-step.active {
     background: #f97316;
     color: #ffffff;
@@ -643,27 +649,15 @@
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
   }
-
-  .sim-controls-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+  .btn-next-step {
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 5px 15px rgba(2, 132, 199, 0.35);
+    animation: buttonPulseBlue 1.8s infinite;
   }
-
-  .sub-ctrl-btn {
-    padding: 9px 10px;
-    border-radius: 14px;
-    border: 1.5px solid #fcd34d;
-    background: #fef3c7;
-    color: #78350f;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .sub-ctrl-btn.next-stage {
-    background: #e0f2fe;
-    border-color: #7dd3fc;
-    color: #075985;
+  @keyframes buttonPulseBlue {
+    0%, 100% { transform: scale(1); box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32); }
+    50% { transform: scale(1.025); box-shadow: 0 0 0 8px rgba(2, 132, 199, 0); }
   }
 
   .btn-defecate {
@@ -1249,14 +1243,14 @@
             <div class="desc-box">
               <div class="info-label" style="margin-bottom:4px;">💡 器官主要功能与科学解释：</div>
               <div id="eg-science-desc">
-                请从右侧“食物选择面板”<strong>直接点击食物</strong>或<strong>拖动食物</strong>放入人物嘴巴里，再点击<strong>“开始消化之旅”</strong>，观察食物经过7个阶段的变化！
+                请从右侧“食物选择面板”<strong>直接点击食物</strong>或<strong>拖动食物</strong>放入人物嘴巴里，再点击<strong>“开始第 1 阶段”</strong>，一步步手动观察食物经过7个阶段的变化！
               </div>
             </div>
 
             <div class="change-box">
               <div class="info-label" style="color:#0369a1;margin-bottom:4px;">🔍 食物在这个阶段发生的变化：</div>
               <div id="eg-food-change">
-                小贴士：试着组合不同的富含膳食纤维蔬果与低纤维肉类，并调节每日饮水量，观察最终粪便的状态变化！
+                小贴士：试着组合不同的富含膳食纤维蔬果与低纤维肉类，并调节每日饮水量，每一步观察清楚后再点击“下一步”！
               </div>
             </div>
           </div>
@@ -1416,18 +1410,12 @@
           <div class="action-btn-group">
             <button id="btn-start-digestion" onclick="startDigestionSimulation()" disabled class="primary-action-btn">
               <span>▶</span>
-              <span>开始消化之旅 (请先喂食食物)</span>
+              <span>开始第 1 阶段 (请先喂食食物)</span>
             </button>
 
-            <div id="sim-running-controls" class="sim-controls-row hidden">
-              <button onclick="toggleDigestionPause()" class="sub-ctrl-btn">
-                <span id="pause-dig-icon">⏸️</span>
-                <span id="pause-dig-text">暂停观察</span>
-              </button>
-              <button onclick="skipToNextDigestionStage()" class="sub-ctrl-btn next-stage">
-                <span>⏭️ 下一阶段</span>
-              </button>
-            </div>
+            <button id="btn-next-digestion-step" onclick="advanceDigestionStep()" class="primary-action-btn btn-next-step hidden">
+              <span id="next-step-label">下一步：进入第 2 阶段（食道）➡️</span>
+            </button>
 
             <!-- 第7阶段专属：手动触发排便按钮 -->
             <button id="btn-defecate" onclick="handleDefecateClick()" class="btn-defecate hidden">
@@ -1989,7 +1977,8 @@
         process: '摄食 (Ingestion / Pengingesan)',
         desc: '口腔通过牙齿咀嚼，将食物分解成较小的碎块。唾液与食物混合，帮助形成食团，以便吞咽。',
         change: '整块食物正在被牙齿咬碎，并与唾液混合成柔软湿润的“食团”。',
-        guide: '第一阶段：牙齿正在仔细咀嚼食物，混合唾液后准备吞咽！'
+        guide: '第 1 阶段（口腔）：观察牙齿咀嚼与唾液混合，准备好后点击“下一步”进入食道！',
+        nextBtn: '下一步：进入第 2 阶段（食道）➡️'
       },
       2: {
         organCn: '食道',
@@ -1997,7 +1986,8 @@
         process: '蠕动作用 (Peristalsis / Peristalsis)',
         desc: '食道通过肌肉有规律地收缩和舒张，将食物推送至胃部。这种运动称为蠕动作用。',
         change: '食团顺着食道管壁的波浪式肌肉蠕动，平稳向下推送到胃里。',
-        guide: '第二阶段：观察食道肌肉的波浪式蠕动，正把食团推向胃部！'
+        guide: '第 2 阶段（食道）：观察食道肌肉的波浪式蠕动，看清楚后点击“下一步”进入胃部！',
+        nextBtn: '下一步：进入第 3 阶段（胃）➡️'
       },
       3: {
         organCn: '胃',
@@ -2005,7 +1995,8 @@
         process: '胃部消化 (Stomach Digestion / Pencernaan di Perut)',
         desc: '胃通过肌肉收缩搅拌食物，并使食物与胃液混合，帮助进一步消化食物。',
         change: '胃壁有节奏地收缩搅拌，食团与胃液充分混合，逐渐变成较细的混合物。',
-        guide: '第三阶段：胃正在收缩搅拌食物，与胃液充分混合！'
+        guide: '第 3 阶段（胃）：观察胃部收缩搅拌食物与胃液混合，准备好后点击“下一步”进入小肠！',
+        nextBtn: '下一步：进入第 4 阶段（小肠）➡️'
       },
       4: {
         organCn: '小肠',
@@ -2013,7 +2004,8 @@
         process: '营养吸收 (Nutrient Absorption / Penyerapan Nutrien)',
         desc: '消化过程继续在小肠中进行。消化后的营养物质通过小肠壁被吸收到血液中，并输送至身体各部分。',
         change: '彩色发光粒子代表“营养物质”，正穿过小肠壁进入血液；未被消化的“食物残渣”继续移动至大肠。',
-        guide: '第四阶段：营养物质被小肠吸收进入血液，未消化的食物残渣继续前进！'
+        guide: '第 4 阶段（小肠）：观察彩色营养粒子被吸收进血液，未消化残渣继续前进，点击“下一步”进入大肠！',
+        nextBtn: '下一步：进入第 5 阶段（大肠）➡️'
       },
       5: {
         organCn: '大肠',
@@ -2021,23 +2013,26 @@
         process: '水分吸收 (Water Absorption / Penyerapan Air)',
         desc: '未消化的食物残渣进入大肠后，部分水分被吸收。剩余的物质逐渐形成粪便。',
         change: '观察右侧圆形放大镜：蓝色水滴（水分）正从大肠内容物中被吸收，剩余物质逐渐形成粪便！',
-        guide: '第五阶段：大肠正在吸收多余水分，食物残渣逐渐形成粪便！'
+        guide: '第 5 阶段（大肠）：观察放大镜中蓝色水滴被吸收、残渣成形的过程，点击“下一步”进入直肠！',
+        nextBtn: '下一步：进入第 6 阶段（直肠）➡️'
       },
       6: {
         organCn: '直肠',
         organEnBm: 'Rectum / Rektum',
         process: '储存粪便 (Faeces Storage / Penyimpanan Tinja)',
         desc: '直肠暂时储存粪便，直到身体准备排便。',
-        change: '粪便已经进入直肠并暂时储存在这里，等待你点击按钮启动最终排便！',
-        guide: '第六阶段：粪便已储存在直肠中，请亲自点击下方【开始排便 DEFECATE】按钮！'
+        change: '粪便已经进入直肠并暂时储存在这里，点击“下一步”准备进行肛门排便！',
+        guide: '第 6 阶段（直肠）：粪便正储存在直肠中，点击“下一步”进入第 7 阶段（肛门排便）！',
+        nextBtn: '下一步：进入第 7 阶段（肛门排便）➡️'
       },
       7: {
         organCn: '肛门及排便',
         organEnBm: 'Anus and Defecation / Dubur dan Penyahtinjaan',
         process: '排遗 (Egestion / Penyahtinjaan)',
         desc: '粪便从直肠经过肛门排出体外，完成排遗过程。',
-        change: '粪便正从直肠经过肛门排出体外！',
-        guide: '第七阶段：正在进行排便！观察粪便的形态与排出顺畅度。'
+        change: '粪便已到达肛门处，请亲自点击下方【开始排便 DEFECATE】按钮将粪便排出体外！',
+        guide: '第 7 阶段（肛门排便）：请亲自点击下方【开始排便 DEFECATE】按钮完成排便！',
+        nextBtn: ''
       }
     };
 
@@ -2045,10 +2040,9 @@
       eatenFoods: [],
       waterLevel: 3,
       isRunning: false,
-      isPaused: false,
       currentStage: 0,
+      maxStageReached: 0,
       rafId: null,
-      skipRequested: false,
       scenario: 'healthy',
       defecateClicksNeeded: 1,
       defecateClicksDone: 0,
@@ -2078,13 +2072,28 @@
           lowGrid.appendChild(card);
         }
       });
+
+      // 允许点击顶部步骤条回看已到达的任意阶段
+      document.querySelectorAll('.eg-step').forEach(stepEl => {
+        stepEl.addEventListener('click', () => {
+          const st = parseInt(stepEl.dataset.stage, 10);
+          if (egestionState.isRunning && !egestionState.defecateCompleted && st >= 1 && st <= egestionState.maxStageReached) {
+            sfx.playPop();
+            goToDigestionStage(st);
+          }
+        });
+      });
     }
 
     // 同时支持“直接点击/轻触选取”与“拖放进嘴巴”
     function attachFoodInteraction(element, food) {
       element.addEventListener('pointerdown', (e) => {
         if (egestionState.isRunning || egestionState.defecateCompleted) {
-          showToast('当前正在进行消化模拟，如需重新选食物请先点击“重置实验”！', '⚠️');
+          showToast('当前正在逐步观察消化阶段，如需重新选食物请先点击“重置实验”！', '⚠️');
+          return;
+        }
+        if (egestionState.eatenFoods.length >= 6) {
+          showToast('餐盘已经装满 6 份食物啦，请点击“开始第 1 阶段”！', '🥗');
           return;
         }
         if (egestionState.eatenFoods.length >= 6) {
@@ -2280,7 +2289,7 @@
         clearBtn.classList.add('hidden');
         startBtn.disabled = true;
         startBtn.className = 'primary-action-btn';
-        startBtn.innerHTML = '<span>▶</span><span>开始消化之旅 (请先喂食食物)</span>';
+        startBtn.innerHTML = '<span>▶</span><span>开始第 1 阶段 (请先喂食食物)</span>';
       } else {
         clearBtn.classList.remove('hidden');
         listEl.innerHTML = egestionState.eatenFoods.map((f, idx) => `
@@ -2293,7 +2302,7 @@
 
         startBtn.disabled = false;
         startBtn.className = 'primary-action-btn btn-emerald';
-        startBtn.innerHTML = `<span>▶</span><span>开始消化之旅（已选 ${egestionState.eatenFoods.length} 份食物）</span>`;
+        startBtn.innerHTML = `<span>▶</span><span>开始第 1 阶段：进入口腔咀嚼（已选 ${egestionState.eatenFoods.length} 份）➡️</span>`;
       }
     }
 
@@ -2351,12 +2360,19 @@
 
     function setActiveDigestionStage(stageNum) {
       egestionState.currentStage = stageNum;
+      if (stageNum > egestionState.maxStageReached) {
+        egestionState.maxStageReached = stageNum;
+      }
 
       document.querySelectorAll('.eg-step').forEach(el => {
         const st = parseInt(el.dataset.stage, 10);
-        el.classList.remove('active', 'done');
+        el.classList.remove('active', 'done', 'clickable');
         if (st === stageNum) el.classList.add('active');
         else if (st < stageNum) el.classList.add('done');
+
+        if (egestionState.isRunning && !egestionState.defecateCompleted && st >= 1 && st <= egestionState.maxStageReached) {
+          el.classList.add('clickable');
+        }
       });
 
       ['mouth-closed', 'mouth-open', 'oesophagus-tube', 'stomach-shape', 'small-intestine-shape', 'large-intestine-shape', 'rectum-shape', 'anus-shape'].forEach(id => {
@@ -2388,101 +2404,91 @@
         document.getElementById('eg-food-change').textContent = info.change;
         document.getElementById('eg-guide-text').textContent = info.guide;
       }
+
+      const nextBtn = document.getElementById('btn-next-digestion-step');
+      const defBtn = document.getElementById('btn-defecate');
+
+      if (stageNum >= 1 && stageNum <= 6) {
+        nextBtn.classList.remove('hidden');
+        document.getElementById('next-step-label').textContent = info.nextBtn;
+        defBtn.classList.add('hidden');
+      } else if (stageNum === 7) {
+        nextBtn.classList.add('hidden');
+        defBtn.classList.remove('hidden');
+        if (!egestionState.defecateCompleted) {
+          if (egestionState.scenario === 'healthy') {
+            document.getElementById('defecate-subtext').textContent = '粪便柔软成形，点击 1 次即可顺利排便！';
+          } else {
+            const left = egestionState.defecateClicksNeeded - egestionState.defecateClicksDone;
+            document.getElementById('defecate-subtext').textContent = `粪便较干硬呈颗粒状，需要连续点击 ${left} 次用力排便！`;
+          }
+        }
+      }
     }
 
-    function startDigestionSimulation() {
-      if (egestionState.eatenFoods.length === 0 || egestionState.isRunning) return;
-      sfx.init();
-      sfx.playPop();
+    function goToDigestionStage(stageNum) {
+      if (egestionState.rafId) cancelAnimationFrame(egestionState.rafId);
+      setMouthOpen(false);
+      document.getElementById('peristalsis-ring').setAttribute('opacity', '0');
+      document.getElementById('stomach-shape').style.transform = 'scale(1)';
+      document.getElementById('face-eyes-strain').classList.add('hidden');
+      document.getElementById('face-eyes-normal').classList.remove('hidden');
 
-      egestionState.isRunning = true;
-      egestionState.isPaused = false;
-      egestionState.skipRequested = false;
-      egestionState.scenario = evaluateMealScenario();
-      egestionState.defecateClicksNeeded = egestionState.scenario === 'healthy' ? 1 : 4;
-      egestionState.defecateClicksDone = 0;
+      setActiveDigestionStage(stageNum);
 
-      document.getElementById('btn-start-digestion').classList.add('hidden');
-      document.getElementById('sim-running-controls').classList.remove('hidden');
-      document.getElementById('btn-defecate').classList.add('hidden');
-      document.getElementById('eg-summary-card').classList.add('hidden');
+      if (stageNum === 1) sfx.playChew();
+      else if (stageNum === 5) sfx.playWaterDrop();
+      else sfx.playPop();
 
       const animLayer = document.getElementById('digestion-anim-layer');
       const magLayer = document.getElementById('magnifier-anim-layer');
       const peristalsisRing = document.getElementById('peristalsis-ring');
       const stomachShape = document.getElementById('stomach-shape');
-
       let stageStartTime = performance.now();
-      let currentStage = 1;
-      setActiveDigestionStage(1);
 
-      const stageDurations = {
-        1: 2300,
-        2: 2500,
-        3: 2500,
-        4: 3000,
-        5: 3200,
-        6: 1100
-      };
-
-      let lastChewTick = 0;
-      let lastDropTick = 0;
-
-      function stepLoop(now) {
-        if (!egestionState.isRunning) return;
-        if (egestionState.isPaused) {
-          stageStartTime = now - (egestionState.pausedElapsed || 0);
-          egestionState.rafId = requestAnimationFrame(stepLoop);
-          return;
-        }
-
+      function stageLoop(now) {
+        if (!egestionState.isRunning || egestionState.currentStage !== stageNum || egestionState.defecateCompleted) return;
         const elapsed = now - stageStartTime;
-        egestionState.pausedElapsed = elapsed;
-        const dur = stageDurations[currentStage];
-        let t = Math.min(1, elapsed / dur);
-        if (egestionState.skipRequested) {
-          t = 1;
-          egestionState.skipRequested = false;
-        }
 
         animLayer.innerHTML = '';
         magLayer.innerHTML = '';
 
-        if (currentStage === 1) {
-          const isChewOpen = Math.floor(elapsed / 220) % 2 === 0 && t < 0.78;
+        if (stageNum === 1) {
+          // 第 1 阶段：口腔循环咀嚼与形成食团（保持停留，直到用户点下一步）
+          const cycle = (elapsed % 2400) / 2400;
+          const isChewOpen = Math.floor(elapsed / 240) % 2 === 0 && cycle < 0.8;
           setMouthOpen(isChewOpen);
-          if (now - lastChewTick > 440 && t < 0.75) {
-            sfx.playChew();
-            lastChewTick = now;
-          }
-          const swallowY = t < 0.78 ? 89 : 89 + ((t - 0.78) / 0.22) * 12;
-          const scale = 1 - t * 0.45;
+          const swallowY = cycle < 0.8 ? 89 : 89 + ((cycle - 0.8) / 0.2) * 10;
+          const scale = 1 - cycle * 0.35;
           egestionState.eatenFoods.slice(0, 4).forEach((f, i) => {
-            const offsetX = (i - 1.5) * 4 * (1 - t);
+            const offsetX = (i - 1.5) * 4 * (1 - cycle * 0.7);
             animLayer.innerHTML += `<circle cx="${145 + offsetX}" cy="${swallowY}" r="${5.5 * scale}" fill="${f.color}"/>`;
           });
-        } else if (currentStage === 2) {
-          setMouthOpen(false);
+        } else if (stageNum === 2) {
+          // 第 2 阶段：食道波浪式肌肉蠕动循环演示
+          const t = (elapsed % 2400) / 2400;
           const y = 100 + t * 74;
           peristalsisRing.setAttribute('opacity', '0.9');
           peristalsisRing.setAttribute('cy', y - 5);
           peristalsisRing.setAttribute('rx', 7 + Math.sin(t * Math.PI * 6) * 2.5);
           animLayer.innerHTML += `<ellipse cx="145" cy="${y}" rx="5" ry="7" fill="#f97316" stroke="#9a3412" stroke-width="1.2"/>`;
-        } else if (currentStage === 3) {
-          peristalsisRing.setAttribute('opacity', '0');
-          const squeeze = 1 + Math.sin(t * Math.PI * 8) * 0.06;
+        } else if (stageNum === 3) {
+          // 第 3 阶段：胃部肌肉收缩搅拌循环演示
+          const t = (elapsed % 2400) / 2400;
+          const squeeze = 1 + Math.sin(t * Math.PI * 6) * 0.06;
           stomachShape.style.transformOrigin = '152px 202px';
           stomachShape.style.transform = `scale(${squeeze}, ${2 - squeeze})`;
 
           for (let p = 0; p < 7; p++) {
-            const angle = t * Math.PI * 6 + p * 0.9;
+            const angle = t * Math.PI * 4 + p * 0.9;
             const rx = 152 + Math.cos(angle) * 10;
             const ry = 202 + Math.sin(angle) * 11;
-            const rSize = 4.2 - t * 1.8;
+            const rSize = 3.6 - Math.sin(t * Math.PI) * 1.1;
             animLayer.innerHTML += `<circle cx="${rx}" cy="${ry}" r="${rSize}" fill="${t > 0.5 ? '#eab308' : '#ea580c'}"/>`;
           }
-        } else if (currentStage === 4) {
-          stomachShape.style.transform = 'scale(1)';
+        } else if (stageNum === 4) {
+          // 第 4 阶段：小肠营养物质穿壁吸收进入血液 + 未消化残渣推进
+          const t = (elapsed % 3000) / 3000;
           const pathPoints = [
             [142, 228], [154, 240], [132, 248], [154, 264], [132, 280], [152, 296], [120, 310]
           ];
@@ -2503,11 +2509,9 @@
             const ny = cy + Math.sin(ang) * (6 + phase * 14);
             animLayer.innerHTML += `<circle cx="${nx}" cy="${ny}" r="${3.2 * (1 - phase * 0.5)}" fill="${nutColors[n]}" opacity="${1 - phase}"/>`;
           }
-        } else if (currentStage === 5) {
-          if (now - lastDropTick > 650) {
-            sfx.playWaterDrop();
-            lastDropTick = now;
-          }
+        } else if (stageNum === 5) {
+          // 第 5 阶段：大肠吸收蓝色水滴 + 放大镜特写粪便成形
+          const t = (elapsed % 3200) / 3200;
           const colonPts = [
             [114, 310], [114, 240], [146, 234], [178, 240], [178, 312], [148, 322]
           ];
@@ -2540,52 +2544,46 @@
             const dy = magY - 10 - dp * 18;
             magLayer.innerHTML += `<path d="M${dx} ${dy - 4} Q${dx + 3.5} ${dy + 2} ${dx} ${dy + 5} Q${dx - 3.5} ${dy + 2} ${dx} ${dy - 4} Z" fill="#0284c7" opacity="${1 - dp}"/>`;
           }
-        } else if (currentStage === 6) {
+        } else if (stageNum === 6) {
+          // 第 6 阶段：粪便储存在直肠
           renderFaecesInRectum(0);
-        }
-
-        if (t < 1) {
-          egestionState.rafId = requestAnimationFrame(stepLoop);
-        } else {
-          if (currentStage < 6) {
-            currentStage++;
-            stageStartTime = performance.now();
-            setActiveDigestionStage(currentStage);
-            egestionState.rafId = requestAnimationFrame(stepLoop);
-          } else {
-            egestionState.isRunning = false;
-            document.getElementById('sim-running-controls').classList.add('hidden');
-            const defBtn = document.getElementById('btn-defecate');
-            defBtn.classList.remove('hidden');
-
-            if (egestionState.scenario === 'healthy') {
-              document.getElementById('defecate-subtext').textContent = '粪便柔软成形，点击 1 次即可顺利排便！';
-            } else {
-              document.getElementById('defecate-subtext').textContent = '粪便较干硬呈颗粒状，需要连续点击多次用力排便！';
-              document.getElementById('face-eyes-normal').classList.add('hidden');
-              document.getElementById('face-eyes-strain').classList.remove('hidden');
-            }
+        } else if (stageNum === 7) {
+          // 第 7 阶段：到达肛门，等待学生亲自点击【开始排便 DEFECATE】
+          renderFaecesInRectum(egestionState.defecateClicksDone);
+          if (egestionState.scenario === 'constipated') {
+            document.getElementById('face-eyes-normal').classList.add('hidden');
+            document.getElementById('face-eyes-strain').classList.remove('hidden');
           }
+          return; // 静态等待点击，无需每帧重绘
         }
+
+        egestionState.rafId = requestAnimationFrame(stageLoop);
       }
 
-      egestionState.rafId = requestAnimationFrame(stepLoop);
+      egestionState.rafId = requestAnimationFrame(stageLoop);
     }
 
-    function toggleDigestionPause() {
-      if (!egestionState.isRunning) return;
-      egestionState.isPaused = !egestionState.isPaused;
-      document.getElementById('pause-dig-icon').textContent = egestionState.isPaused ? '▶️' : '⏸️';
-      document.getElementById('pause-dig-text').textContent = egestionState.isPaused ? '继续消化' : '暂停观察';
+    function startDigestionSimulation() {
+      if (egestionState.eatenFoods.length === 0 || egestionState.isRunning) return;
+      sfx.init();
+
+      egestionState.isRunning = true;
+      egestionState.maxStageReached = 1;
+      egestionState.scenario = evaluateMealScenario();
+      egestionState.defecateClicksNeeded = egestionState.scenario === 'healthy' ? 1 : 4;
+      egestionState.defecateClicksDone = 0;
+
+      document.getElementById('btn-start-digestion').classList.add('hidden');
+      document.getElementById('eg-summary-card').classList.add('hidden');
+
+      goToDigestionStage(1);
     }
 
-    function skipToNextDigestionStage() {
+    function advanceDigestionStep() {
       if (!egestionState.isRunning) return;
-      sfx.playPop();
-      egestionState.isPaused = false;
-      document.getElementById('pause-dig-icon').textContent = '⏸️';
-      document.getElementById('pause-dig-text').textContent = '暂停观察';
-      egestionState.skipRequested = true;
+      if (egestionState.currentStage < 7) {
+        goToDigestionStage(egestionState.currentStage + 1);
+      }
     }
 
     function renderFaecesInRectum(expelledCount = 0) {
@@ -2708,9 +2706,8 @@
       if (egestionState.rafId) cancelAnimationFrame(egestionState.rafId);
       egestionState.eatenFoods = [];
       egestionState.isRunning = false;
-      egestionState.isPaused = false;
-      egestionState.skipRequested = false;
       egestionState.currentStage = 0;
+      egestionState.maxStageReached = 0;
       egestionState.defecateClicksDone = 0;
       egestionState.defecateCompleted = false;
 
@@ -2722,7 +2719,7 @@
       document.getElementById('digestion-anim-layer').innerHTML = '';
       document.getElementById('magnifier-anim-layer').innerHTML = '';
 
-      document.querySelectorAll('.eg-step').forEach(el => el.classList.remove('active', 'done'));
+      document.querySelectorAll('.eg-step').forEach(el => el.classList.remove('active', 'done', 'clickable'));
       ['mouth-closed', 'mouth-open', 'oesophagus-tube', 'stomach-shape', 'small-intestine-shape', 'large-intestine-shape', 'rectum-shape', 'anus-shape'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('organ-highlight');
@@ -2732,12 +2729,12 @@
       document.getElementById('eg-organ-cn').textContent = '等待喂食食物';
       document.getElementById('eg-organ-en-bm').textContent = 'Click or drag food into the mouth';
       document.getElementById('eg-process-name').textContent = '摄食准备 (Ready for Ingestion)';
-      document.getElementById('eg-science-desc').textContent = '请从右侧“食物选择面板”直接点击食物或拖动食物放入人物嘴巴里，再点击“开始消化之旅”，观察食物经过7个阶段的变化！';
-      document.getElementById('eg-food-change').textContent = '小贴士：试着组合不同的富含膳食纤维蔬果与低纤维肉类，并调节每日饮水量，观察最终粪便的状态变化！';
+      document.getElementById('eg-science-desc').textContent = '请从右侧“食物选择面板”直接点击食物或拖动食物放入人物嘴巴里，再点击“开始第 1 阶段”，一步步手动观察食物经过7个阶段的变化！';
+      document.getElementById('eg-food-change').textContent = '小贴士：试着组合不同的富含膳食纤维蔬果与低纤维肉类，并调节每日饮水量，每一步观察清楚后再点击“下一步”！';
       document.getElementById('eg-guide-text').textContent = '直接点击右侧食物，或把食物拖进我的嘴巴里吧！';
 
       document.getElementById('btn-start-digestion').classList.remove('hidden');
-      document.getElementById('sim-running-controls').classList.add('hidden');
+      document.getElementById('btn-next-digestion-step').classList.add('hidden');
       const defBtn = document.getElementById('btn-defecate');
       defBtn.className = 'btn-defecate hidden';
       defBtn.innerHTML = '<span>💩 【开始排便 DEFECATE】</span><span id="defecate-subtext" style="font-size:12.5px;font-weight:400;opacity:0.95;">点击按钮将粪便排出体外</span>';
